@@ -1265,7 +1265,8 @@ socket.on("users-count", (count) => {
                     document.getElementById('avail-2').value = data.dead.avail[2];
                     allocM = data.dead.alloc;
                     maxM = data.dead.max;
-                    recalcBanker(false);
+                    extraWaitEdges = data.dead.waitEdges || [];
+                    recalcDeadlock(false);
                     bankerStepIdx = data.dead.stepIdx;
                     renderBankerStepState();
                 }
