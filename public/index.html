@@ -17,6 +17,8 @@
             --dead: #555555;
         }
 
+     
+
         * { box-sizing: border-box; }
 
         body {
@@ -914,7 +916,34 @@
         /* ========================================================================= */
         /* SOCKET.IO REAL-TIME MULTI-USER COLLABORATION ENGINE                       */
         /* ========================================================================= */
-        const socket = io();
+        const socket = io({
+  reconnection: true,
+  reconnectionAttempts: Infinity,
+  reconnectionDelay: 500
+});
+
+let activeTab = "sched";
+let myUserInfo = null;
+const remoteCursors = {};
+let isApplyingRemote = false;
+
+socket.on("connect", () => {
+  document.getElementById("conn-dot").style.background = "var(--success)";
+  socket.emit("request-sync");
+});
+
+socket.on("disconnect", () => {
+  document.getElementById("conn-dot").style.background = "var(--danger)";
+  document.getElementById("conn-status").innerText = "Offline";
+});
+
+socket.on("user-info", (info) => {
+  myUserInfo = info;
+});
+
+socket.on("users-count", (count) => {
+  document.getElementById("conn-status").innerText = `LIVE (${count} online)`;
+});
         let activeTab = 'sched';
         let myUserInfo = null;
         const remoteCursors = {};
@@ -934,11 +963,11 @@
             myUserInfo = info;
         });
 
-        socket.on('users-count', (count) => {
+        .on('users-count', (count) => {
             document.getElementById('conn-status').innerText = `LIVE (${count} online)`;
         });
 
-        socket.on('cursor-update', (data) => {
+        .on('cursor-update', (data) => {
             let el = remoteCursors[data.id];
             if (!el) {
                 el = document.createElement('div');
@@ -954,7 +983,7 @@
             el.style.display = (data.tab === activeTab) ? 'block' : 'none';
         });
 
-        socket.on('cursor-remove', (id) => {
+        .on('cursor-remove', (id) => {
             if (remoteCursors[id]) {
                 remoteCursors[id].remove();
                 delete remoteCursors[id];
@@ -966,7 +995,7 @@
             const now = Date.now();
             if (now - lastCursorEmit > 35) {
                 lastCursorEmit = now;
-                socket.emit('cursor-move', {
+                .emit('cursor-move', {
                     x: e.clientX / window.innerWidth,
                     y: e.clientY / window.innerHeight,
                     tab: activeTab
@@ -1017,10 +1046,10 @@
                     stepIdx: bankerStepIdx
                 }
             };
-            socket.emit('os-update', payload);
+            .emit('os-update', payload);
         }
 
-        socket.on('sync-os', (data) => {
+        .on('sync-os', (data) => {
             if (!data) return;
             isApplyingRemote = true;
             try {
