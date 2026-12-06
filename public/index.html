@@ -857,6 +857,7 @@
     <!-- ===================================================================== -->
     <!-- PAGE 5: DEADLOCK ANALYSIS (BANKER'S ALGORITHM & RAG)                  -->
     <!-- ===================================================================== -->
+    <!--
     <div class="page-workspace" id="page-dead">
         <div class="side-panel">
             <h3 style="margin:0">1. Deadlock & Banker Config</h3>
@@ -946,6 +947,115 @@
             </table>
         </div>
     </div>
+
+    -->
+
+
+    <!-- ===================================================================== -->
+    <!-- PAGE 5: DEADLOCK ANALYSIS (RAG, CYCLIC DEADLOCK & BANKER'S)           -->
+    <!-- ===================================================================== -->
+    <div class="page-workspace" id="page-dead">
+        <div class="side-panel">
+            <h3 style="margin:0">1. Deadlock & Banker Config</h3>
+            <div class="q-builder">
+                <label><b>System Scenario Preset:</b></label>
+                <select id="dead-preset" onchange="loadDeadPreset(); broadcastOS();">
+                    <option value="SAFE">Safe State (Silberschatz Classic)</option>
+                    <option value="CYCLIC">Cyclic Deadlock (Circular Wait)</option>
+                    <option value="UNSAFE">Unsafe State (No Immediate Cycle)</option>
+                </select>
+                <div style="margin-top:6px;">
+                    <label style="font-size:11px;"><b>Available Vector [R0, R1, R2]:</b></label>
+                    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:4px;">
+                        <input type="number" id="avail-0" value="3" min="0" onchange="recalcDeadlock(); broadcastOS();">
+                        <input type="number" id="avail-1" value="3" min="0" onchange="recalcDeadlock(); broadcastOS();">
+                        <input type="number" id="avail-2" value="2" min="0" onchange="recalcDeadlock(); broadcastOS();">
+                    </div>
+                </div>
+            </div>
+
+            <div class="q-builder">
+                <label><b>Request / Wait Edge Simulation:</b></label>
+                <select id="req-pid">
+                    <option value="0">Process P0</option>
+                    <option value="1" selected>Process P1</option>
+                    <option value="2">Process P2</option>
+                    <option value="3">Process P3</option>
+                    <option value="4">Process P4</option>
+                </select>
+                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:4px; margin-top:4px;">
+                    <input type="number" id="req-0" value="1" min="0" title="Request R0">
+                    <input type="number" id="req-1" value="0" min="0" title="Request R1">
+                    <input type="number" id="req-2" value="2" min="0" title="Request R2">
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:6px;">
+                    <button onclick="testResourceRequest(); broadcastOS();" style="background:var(--accent);">Test Request</button>
+                    <button onclick="injectCyclicDeadlock(); broadcastOS();" style="border-color:var(--danger); color:var(--danger);">Force Cycle</button>
+                </div>
+            </div>
+
+            <div class="case-col" id="dead-verdict-box" style="border-top:4px solid var(--success)">
+                <b>Deadlock & Safety Verdict:</b>
+                <div id="dead-verdict-text" style="font-size:12px; font-weight:bold; margin-top:4px;"></div>
+            </div>
+        </div>
+
+        <div class="center-canvas">
+            <div class="toolbar">
+                <button class="active" onclick="recalcDeadlock(); broadcastOS();">Analyze RAG & Safety</button>
+                <button onclick="stepBankerTrace(); broadcastOS();" style="background:var(--active); color:#fff;">Step Trace ⮕</button>
+                <button onclick="injectCyclicDeadlock(); broadcastOS();" style="border-color:var(--danger); color:var(--danger);">Trigger Cyclic Deadlock</button>
+                <button onclick="loadDeadPreset(); broadcastOS();" style="color:var(--danger);">Reset</button>
+            </div>
+
+            <div class="section-box">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                    <b>Resource Allocation Graph (RAG) — Assignment (R→P) & Request/Wait (P→R)</b>
+                    <span id="rag-cycle-badge" style="font-size:11px; font-weight:bold;"></span>
+                </div>
+                <div id="rag-canvas-box" style="position:relative; height:245px; border:1.5px solid #000; border-radius:6px; background:#fafafa; overflow:hidden;">
+                    <svg id="rag-svg" viewBox="0 0 760 245" style="width:100%; height:100%;"></svg>
+                </div>
+                <div id="rag-status-banner" style="padding:8px 10px; border:1.5px solid #000; border-radius:6px; margin-top:8px; font-weight:bold; font-size:12px;"></div>
+            </div>
+
+            <div class="section-box">
+                <b>Allocation, Max & Need Matrices (Need = Max - Allocation)</b>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>PID</th>
+                            <th colspan="3">Allocation (R0 R1 R2)</th>
+                            <th colspan="3">Max Claim (R0 R1 R2)</th>
+                            <th colspan="3">Need (Max - Alloc)</th>
+                            <th>Finish</th>
+                        </tr>
+                    </thead>
+                    <tbody id="banker-matrix-body"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="side-panel">
+            <h3 style="margin:0">2. Safe Sequence / Cycle Tape</h3>
+            <div class="tape-wrapper">
+                <div class="tape-container" id="dead-tape"></div>
+                <div style="display:flex; gap:5px;">
+                    <button onclick="initBankerTrace(); broadcastOS();" style="flex:1;">Load</button>
+                    <button onclick="stepBankerTrace(); broadcastOS();" style="flex:1; background:var(--active); color:#fff;">Step ⮕</button>
+                </div>
+                <div id="dead-trace-msg" style="text-align:center; margin-top:8px; font-weight:bold; font-size:11px;"></div>
+            </div>
+
+            <h3 style="margin:0">3. Work Vector & Wait-For Log</h3>
+            <table>
+                <thead><tr><th>Step</th><th>Process</th><th>Work / Wait Info</th></tr></thead>
+                <tbody id="banker-work-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    
 
     <script src="/socket.io/socket.io.js"></script>
     <script>
@@ -1913,6 +2023,7 @@ socket.on("users-count", (count) => {
         /* ========================================================================= */
         /* MODULE 5: DEADLOCK ANALYSIS (BANKER'S ALGORITHM & RAG)                    */
         /* ========================================================================= */
+        /*
         let allocM = [], maxM = [], bankerSteps = [], bankerStepIdx = 0;
 
         function loadDeadPreset() {
@@ -2092,6 +2203,370 @@ socket.on("users-count", (count) => {
             document.getElementById('dead-trace-msg').innerText = `Step ${bankerStepIdx + 1}: ${slot.pid} finishes → Work = [${slot.work.join(', ')}]`;
         }
 
+        */
+
+        /* ========================================================================= */
+        /* MODULE 5: DEADLOCK ANALYSIS (RAG, CYCLIC DEADLOCK & BANKER'S)              */
+        /* ========================================================================= */
+        let allocM = [], maxM = [], extraWaitEdges = [], bankerSteps = [], bankerStepIdx = 0;
+
+        const RAG_PROC_POS = [
+            { x: 120, y: 55 },
+            { x: 380, y: 45 },
+            { x: 640, y: 55 },
+            { x: 230, y: 195 },
+            { x: 530, y: 195 }
+        ];
+
+        const RAG_RES_POS = [
+            { x: 245, y: 120 },
+            { x: 515, y: 120 },
+            { x: 380, y: 135 }
+        ];
+
+        function loadDeadPreset() {
+            const preset = document.getElementById('dead-preset').value;
+            extraWaitEdges = [];
+            if (preset === 'SAFE') {
+                document.getElementById('avail-0').value = 3;
+                document.getElementById('avail-1').value = 3;
+                document.getElementById('avail-2').value = 2;
+                allocM = [
+                    [0, 1, 0],
+                    [2, 0, 0],
+                    [3, 0, 2],
+                    [2, 1, 1],
+                    [0, 0, 2]
+                ];
+                maxM = [
+                    [7, 5, 3],
+                    [3, 2, 2],
+                    [9, 0, 2],
+                    [2, 2, 2],
+                    [4, 3, 3]
+                ];
+            } else if (preset === 'CYCLIC') {
+                document.getElementById('avail-0').value = 0;
+                document.getElementById('avail-1').value = 0;
+                document.getElementById('avail-2').value = 0;
+                allocM = [
+                    [1, 0, 0],
+                    [0, 1, 0],
+                    [0, 0, 1],
+                    [0, 0, 0],
+                    [0, 0, 0]
+                ];
+                maxM = [
+                    [1, 1, 0],
+                    [0, 1, 1],
+                    [1, 0, 1],
+                    [0, 0, 0],
+                    [0, 0, 0]
+                ];
+                extraWaitEdges = [
+                    { p: 0, r: 1 },
+                    { p: 1, r: 2 },
+                    { p: 2, r: 0 }
+                ];
+            } else {
+                document.getElementById('avail-0').value = 1;
+                document.getElementById('avail-1').value = 0;
+                document.getElementById('avail-2').value = 0;
+                allocM = [
+                    [0, 1, 0],
+                    [2, 0, 0],
+                    [3, 0, 3],
+                    [2, 1, 1],
+                    [0, 0, 2]
+                ];
+                maxM = [
+                    [7, 5, 3],
+                    [3, 2, 2],
+                    [9, 0, 2],
+                    [2, 2, 2],
+                    [4, 3, 3]
+                ];
+            }
+            recalcDeadlock();
+        }
+
+        function injectCyclicDeadlock() {
+            document.getElementById('dead-preset').value = 'CYCLIC';
+            loadDeadPreset();
+        }
+
+        function updateMatrixCell(type, i, j, val) {
+            const num = Math.max(0, parseInt(val) || 0);
+            if (type === 'alloc') allocM[i][j] = num;
+            else maxM[i][j] = num;
+            recalcDeadlock();
+            broadcastOS();
+        }
+
+        function detectWaitForCycles(need) {
+            // Build directed graph over process nodes 0..4: P_i -> P_k if P_i waits for resource r and P_k holds r
+            const adj = Array.from({ length: 5 }, () => new Set());
+            const reqEdges = [];
+
+            for (let i = 0; i < 5; i++) {
+                for (let r = 0; r < 3; r++) {
+                    const forcedWait = extraWaitEdges.some(e => e.p === i && e.r === r);
+                    if (need[i][r] > 0 || forcedWait) {
+                        reqEdges.push({ p: i, r, cyclicCandidate: forcedWait });
+                        for (let k = 0; k < 5; k++) {
+                            if (k !== i && allocM[k][r] > 0) {
+                                adj[i].add(k);
+                            }
+                        }
+                    }
+                }
+            }
+
+            const state = new Array(5).fill(0); // 0=unvisited, 1=visiting, 2=visited
+            const stack = [];
+            const cycles = [];
+
+            function dfs(u) {
+                state[u] = 1;
+                stack.push(u);
+                for (const v of adj[u]) {
+                    if (state[v] === 1) {
+                        const idx = stack.indexOf(v);
+                        cycles.push([...stack.slice(idx), v]);
+                    } else if (state[v] === 0) {
+                        dfs(v);
+                    }
+                }
+                stack.pop();
+                state[u] = 2;
+            }
+
+            for (let i = 0; i < 5; i++) {
+                if (state[i] === 0) dfs(i);
+            }
+
+            const cycleNodes = new Set(cycles.flat());
+            return { reqEdges, cycles, cycleNodes };
+        }
+
+        function renderRAG(reqEdges, cycleNodes) {
+            const svg = document.getElementById('rag-svg');
+            if (!svg) return;
+
+            let defs = `
+                <defs>
+                    <marker id="rag-arr-black" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                        <path d="M 0 0 L 10 5 L 0 10 z" fill="#000"/>
+                    </marker>
+                    <marker id="rag-arr-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                        <path d="M 0 0 L 10 5 L 0 10 z" fill="#ef4444"/>
+                    </marker>
+                </defs>
+            `;
+
+            let edgesHtml = '';
+
+            // Assignment edges: Resource R_r -> Process P_i (solid)
+            for (let i = 0; i < 5; i++) {
+                for (let r = 0; r < 3; r++) {
+                    if (allocM[i][r] > 0) {
+                        const p = RAG_PROC_POS[i];
+                        const res = RAG_RES_POS[r];
+                        const inCycle = cycleNodes.has(i);
+                        edgesHtml += `
+                            <line x1="${res.x}" y1="${res.y}" x2="${p.x}" y2="${p.y}"
+                                  stroke="${inCycle ? '#ef4444' : '#000'}"
+                                  stroke-width="${inCycle ? '3' : '2'}"
+                                  marker-end="url(#${inCycle ? 'rag-arr-red' : 'rag-arr-black'})"/>
+                        `;
+                    }
+                }
+            }
+
+            // Request / Wait edges: Process P_i -> Resource R_r (dashed)
+            reqEdges.forEach(({ p, r, cyclicCandidate }) => {
+                const proc = RAG_PROC_POS[p];
+                const res = RAG_RES_POS[r];
+                const inCycle = cycleNodes.has(p) && cyclicCandidate;
+                edgesHtml += `
+                    <line x1="${proc.x}" y1="${proc.y}" x2="${res.x}" y2="${res.y}"
+                          stroke="${inCycle ? '#ef4444' : '#2563eb'}"
+                          stroke-width="${inCycle ? '3' : '1.8'}"
+                          stroke-dasharray="5,4"
+                          marker-end="url(#${inCycle ? 'rag-arr-red' : 'rag-arr-black'})"/>
+                `;
+            });
+
+            // Resource squares R0..R2
+            const resHtml = RAG_RES_POS.map((res, r) => `
+                <g transform="translate(${res.x - 18}, ${res.y - 18})">
+                    <rect width="36" height="36" fill="#fef08a" stroke="#000" stroke-width="2" rx="4"/>
+                    <text x="18" y="22" text-anchor="middle" font-family="Courier New, monospace" font-size="12" font-weight="bold">R${r}</text>
+                </g>
+            `).join('');
+
+            // Process circles P0..P4
+            const procHtml = RAG_PROC_POS.map((p, i) => {
+                const isDead = cycleNodes.has(i);
+                return `
+                    <g transform="translate(${p.x}, ${p.y})">
+                        <circle r="22" fill="${isDead ? '#ef4444' : '#fff'}" stroke="#000" stroke-width="2.2"/>
+                        <text y="4" text-anchor="middle" fill="${isDead ? '#fff' : '#000'}" font-family="Courier New, monospace" font-size="12" font-weight="bold">P${i}</text>
+                    </g>
+                `;
+            }).join('');
+
+            svg.innerHTML = defs + edgesHtml + resHtml + procHtml;
+        }
+
+        function recalcDeadlock(resetIdx = true) {
+            const avail = [
+                parseInt(document.getElementById('avail-0').value) || 0,
+                parseInt(document.getElementById('avail-1').value) || 0,
+                parseInt(document.getElementById('avail-2').value) || 0
+            ];
+
+            const need = allocM.map((row, i) => row.map((val, j) => Math.max(0, maxM[i][j] - val)));
+            const { reqEdges, cycles, cycleNodes } = detectWaitForCycles(need);
+            renderRAG(reqEdges, cycleNodes);
+
+            let work = [...avail];
+            let finish = [false, false, false, false, false];
+            bankerSteps = [];
+
+            let progress = true;
+            while (progress) {
+                progress = false;
+                for (let i = 0; i < 5; i++) {
+                    if (!finish[i] && !cycleNodes.has(i) &&
+                        need[i][0] <= work[0] && need[i][1] <= work[1] && need[i][2] <= work[2]) {
+                        work = [work[0] + allocM[i][0], work[1] + allocM[i][1], work[2] + allocM[i][2]];
+                        finish[i] = true;
+                        bankerSteps.push({ pid: `P${i}`, work: [...work], info: `Work=[${work.join(', ')}]` });
+                        progress = true;
+                    }
+                }
+            }
+
+            const verdictBox = document.getElementById('dead-verdict-box');
+            const verdictText = document.getElementById('dead-verdict-text');
+            const ragBanner = document.getElementById('rag-status-banner');
+            const cycleBadge = document.getElementById('rag-cycle-badge');
+
+            if (cycles.length > 0) {
+                const cycleStr = cycles.map(c => c.map(n => `P${n}`).join(' → ')).join(' | ');
+                verdictBox.style.borderTopColor = 'var(--danger)';
+                verdictText.style.color = 'var(--danger)';
+                verdictText.innerText = `CYCLIC DEADLOCK: ${cycleStr}`;
+                cycleBadge.style.color = 'var(--danger)';
+                cycleBadge.innerText = `● CYCLE DETECTED (${cycles.length})`;
+                ragBanner.style.background = '#fee2e2';
+                ragBanner.innerText = `DEADLOCK CYCLE IN RAG: ${cycleStr} — Circular wait detected!`;
+
+                if (!bankerSteps.length) {
+                    bankerSteps = cycles[0].slice(0, -1).map(n => ({
+                        pid: `P${n}`,
+                        work,
+                        info: `Blocked in cycle`
+                    }));
+                }
+            } else if (finish.every(f => f)) {
+                const seq = bankerSteps.map(s => s.pid).join(' → ');
+                verdictBox.style.borderTopColor = 'var(--success)';
+                verdictText.style.color = 'var(--success)';
+                verdictText.innerText = `SAFE STATE: < ${seq} >`;
+                cycleBadge.style.color = 'var(--success)';
+                cycleBadge.innerText = `● NO CYCLE (SAFE)`;
+                ragBanner.style.background = '#dcfce7';
+                ragBanner.innerText = `NO RAG CYCLE — Safe sequence verified: < ${seq} >`;
+            } else {
+                const blocked = finish.map((f, i) => !f ? `P${i}` : null).filter(Boolean).join(', ');
+                verdictBox.style.borderTopColor = 'var(--warning)';
+                verdictText.style.color = '#b45309';
+                verdictText.innerText = `UNSAFE STATE (No Cycle Yet): { ${blocked} }`;
+                cycleBadge.style.color = '#b45309';
+                cycleBadge.innerText = `● UNSAFE (NO CYCLE)`;
+                ragBanner.style.background = '#fef9c3';
+                ragBanner.innerText = `UNSAFE STATE — No direct cycle yet, but potential deadlock for: { ${blocked} }`;
+            }
+
+            document.getElementById('banker-matrix-body').innerHTML = allocM.map((row, i) => `
+                <tr>
+                    <td><b>P${i}</b></td>
+                    ${[0, 1, 2].map(j => `<td><input class="matrix-input" type="number" value="${allocM[i][j]}" onchange="updateMatrixCell('alloc',${i},${j},this.value)"></td>`).join('')}
+                    ${[0, 1, 2].map(j => `<td><input class="matrix-input" type="number" value="${maxM[i][j]}" onchange="updateMatrixCell('max',${i},${j},this.value)"></td>`).join('')}
+                    ${[0, 1, 2].map(j => `<td style="background:#f3f4f6;"><b>${need[i][j]}</b></td>`).join('')}
+                    <td style="font-weight:bold; color:${finish[i] ? 'var(--success)' : 'var(--danger)'};">${finish[i] ? 'TRUE' : 'FALSE'}</td>
+                </tr>
+            `).join('');
+
+            document.getElementById('banker-work-body').innerHTML = bankerSteps.length
+                ? bankerSteps.map((s, idx) => `<tr><td>${idx + 1}</td><td><b>${s.pid}</b></td><td>${s.info}</td></tr>`).join('')
+                : `<tr><td colspan="3" style="color:var(--danger);">No process can satisfy Need ≤ Work</td></tr>`;
+
+            const tape = document.getElementById('dead-tape');
+            tape.innerHTML = '<div class="string-ptr" id="dead-ptr">⬆</div>' + (bankerSteps.length
+                ? bankerSteps.map(s => `<div class="tape-cell"><small>${cycles.length ? 'DEAD' : 'SAFE'}</small><span>${s.pid}</span></div>`).join('')
+                : `<div class="tape-cell head" style="min-width:85px; color:var(--danger);">UNSAFE</div>`);
+
+            if (resetIdx) bankerStepIdx = 0;
+            renderBankerStepState();
+        }
+
+        function testResourceRequest() {
+            const p = parseInt(document.getElementById('req-pid').value);
+            const req = [
+                parseInt(document.getElementById('req-0').value) || 0,
+                parseInt(document.getElementById('req-1').value) || 0,
+                parseInt(document.getElementById('req-2').value) || 0
+            ];
+            const avail = [
+                parseInt(document.getElementById('avail-0').value) || 0,
+                parseInt(document.getElementById('avail-1').value) || 0,
+                parseInt(document.getElementById('avail-2').value) || 0
+            ];
+
+            for (let j = 0; j < 3; j++) {
+                const need = maxM[p][j] - allocM[p][j];
+                if (req[j] > need) {
+                    alert(`Request Denied: P${p} exceeded its declared Max Need!`);
+                    return;
+                }
+                if (req[j] > avail[j]) {
+                    extraWaitEdges.push({ p, r: j, cyclicCandidate: true });
+                } else {
+                    document.getElementById(`avail-${j}`).value = avail[j] - req[j];
+                    allocM[p][j] += req[j];
+                }
+            }
+            recalcDeadlock();
+        }
+
+        function initBankerTrace() {
+            bankerStepIdx = 0;
+            renderBankerStepState();
+        }
+
+        function stepBankerTrace() {
+            if (!bankerSteps.length) return;
+            bankerStepIdx = (bankerStepIdx + 1) % bankerSteps.length;
+            renderBankerStepState();
+        }
+
+        function renderBankerStepState() {
+            const slot = bankerSteps[bankerStepIdx];
+            if (!slot) {
+                document.getElementById('dead-trace-msg').innerText = 'System is UNSAFE — Deadlock possible';
+                return;
+            }
+            const cells = document.querySelectorAll('#dead-tape .tape-cell');
+            const ptr = document.getElementById('dead-ptr');
+            if (cells[bankerStepIdx] && ptr) {
+                ptr.style.left = (cells[bankerStepIdx].offsetLeft + 10) + 'px';
+                cells.forEach((c, i) => c.classList.toggle('head', i === bankerStepIdx));
+            }
+            document.getElementById('dead-trace-msg').innerText = `Step ${bankerStepIdx + 1}: ${slot.pid} → ${slot.info}`;
+        }
         /* BOOT ALL 5 MODULES */
         let pageLoaded = false;
 
