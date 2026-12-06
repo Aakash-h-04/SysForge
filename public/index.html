@@ -191,6 +191,7 @@
             width: 100%;
             font-size: 12px;
         }
+        
 
         .sym-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 5px; }
         .chip { border: 1px solid #000; text-align: center; padding: 4px; cursor: pointer; font-size: 11px; user-select: none; }
@@ -403,6 +404,34 @@
             color: #000;
             box-shadow: 2px 2px 0 #000;
         }
+
+        .toc-jump-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: bold;
+  color: #000;
+  background: var(--accent);
+  border: 2px solid #000;
+  padding: 8px 16px;
+  border-radius: 6px;
+  box-shadow: 3px 3px 0 #000;
+  white-space: nowrap;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.toc-jump-btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 #000;
+}
+
+.toc-jump-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 #000;
+}
     </style>
 </head>
 <body>
@@ -418,6 +447,13 @@
             </span>
         </div>
         <div class="nav-tabs">
+            <a
+  href="https://toc-live.onrender.com"
+  class="toc-jump-btn"
+  title="Open Live TOC Workbench"
+>
+  TOC ↗
+</a>
             <button class="nav-tab active" id="tab-sched" onclick="switchPage('sched')">[01] CPU Scheduling & Gantt</button>
             <button class="nav-tab" id="tab-proc" onclick="switchPage('proc')">[02] Process Management</button>
             <button class="nav-tab" id="tab-mem" onclick="switchPage('mem')">[03] Memory Allocation</button>
