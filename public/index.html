@@ -995,7 +995,7 @@ socket.on("users-count", (count) => {
             const now = Date.now();
             if (now - lastCursorEmit > 35) {
                 lastCursorEmit = now;
-                .emit('cursor-move', {
+                socket.emit('cursor-move', {
                     x: e.clientX / window.innerWidth,
                     y: e.clientY / window.innerHeight,
                     tab: activeTab
