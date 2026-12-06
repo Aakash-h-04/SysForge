@@ -945,9 +945,9 @@ socket.on("users-count", (count) => {
   document.getElementById("conn-status").innerText = `LIVE (${count} online)`;
 });
         // let activeTab = 'sched';
-        let myUserInfo = null;
-        const remoteCursors = {};
-        let isApplyingRemote = false;
+        // let myUserInfo = null;
+        // const remoteCursors = {};
+        // let isApplyingRemote = false;
 
         socket.on('connect', () => {
             document.getElementById('conn-dot').style.background = 'var(--success)';
