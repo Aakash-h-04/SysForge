@@ -1180,6 +1180,18 @@ socket.on("users-count", (count) => {
                     buffer: syncBuffer,
                     events: syncEvents
                 },
+                // dead: {
+                //     preset: document.getElementById('dead-preset').value,
+                //     avail: [
+                //         parseInt(document.getElementById('avail-0').value) || 0,
+                //         parseInt(document.getElementById('avail-1').value) || 0,
+                //         parseInt(document.getElementById('avail-2').value) || 0
+                //     ],
+                //     alloc: allocM,
+                //     max: maxM,
+                //     stepIdx: bankerStepIdx
+                // }
+
                 dead: {
                     preset: document.getElementById('dead-preset').value,
                     avail: [
@@ -1235,6 +1247,17 @@ socket.on("users-count", (count) => {
                     syncEvents = data.sync.events;
                     renderSyncModule();
                 }
+                // if (data.dead) {
+                //     document.getElementById('dead-preset').value = data.dead.preset;
+                //     document.getElementById('avail-0').value = data.dead.avail[0];
+                //     document.getElementById('avail-1').value = data.dead.avail[1];
+                //     document.getElementById('avail-2').value = data.dead.avail[2];
+                //     allocM = data.dead.alloc;
+                //     maxM = data.dead.max;
+                //     recalcBanker(false);
+                //     bankerStepIdx = data.dead.stepIdx;
+                //     renderBankerStepState();
+                // }
                 if (data.dead) {
                     document.getElementById('dead-preset').value = data.dead.preset;
                     document.getElementById('avail-0').value = data.dead.avail[0];
