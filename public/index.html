@@ -963,11 +963,11 @@ socket.on("users-count", (count) => {
             myUserInfo = info;
         });
 
-        .on('users-count', (count) => {
+        socket.on('users-count', (count) => {
             document.getElementById('conn-status').innerText = `LIVE (${count} online)`;
         });
 
-        .on('cursor-update', (data) => {
+        socket.on('cursor-update', (data) => {
             let el = remoteCursors[data.id];
             if (!el) {
                 el = document.createElement('div');
@@ -983,7 +983,7 @@ socket.on("users-count", (count) => {
             el.style.display = (data.tab === activeTab) ? 'block' : 'none';
         });
 
-        .on('cursor-remove', (id) => {
+        socket.on('cursor-remove', (id) => {
             if (remoteCursors[id]) {
                 remoteCursors[id].remove();
                 delete remoteCursors[id];
