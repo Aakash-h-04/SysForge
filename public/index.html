@@ -1046,10 +1046,10 @@ socket.on("users-count", (count) => {
                     stepIdx: bankerStepIdx
                 }
             };
-            .emit('os-update', payload);
+            socket.emit('os-update', payload);
         }
 
-        .on('sync-os', (data) => {
+        socket.on('sync-os', (data) => {
             if (!data) return;
             isApplyingRemote = true;
             try {
