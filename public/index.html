@@ -1,0 +1,2039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SysForge OS = Kernel Logic is Magic (Live Collab)</title>
+    <style>
+        :root {
+            --primary: #000;
+            --active: #0000ff;
+            --success: #22c55e;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --accent: #fc53ffb2;
+            --border: 2.2px solid #fc53ffb2;
+            --edit: #00ffe5;
+            --dead: #555555;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Courier New', Courier, monospace;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+            background-color: #f4f4f4;
+            color: var(--primary);
+        }
+
+        /* TOP SUBMODULE NAVIGATION BAR */
+        .top-nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #fff;
+            border-bottom: var(--border);
+            padding: 8px 14px;
+            gap: 8px;
+            z-index: 200;
+            flex-shrink: 0;
+        }
+
+        .brand {
+            font-weight: bold;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+        }
+
+        .brand-badge {
+            background: var(--primary);
+            color: #fff;
+            padding: 2px 6px;
+            font-size: 11px;
+            border-radius: 3px;
+        }
+
+        .collab-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            font-weight: bold;
+            padding: 3px 8px;
+            border: 1.5px solid #000;
+            border-radius: 20px;
+            background: #f0fdf4;
+        }
+
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--success);
+            animation: blink 1.4s infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .nav-tab {
+            font-family: inherit;
+            border: 1.5px solid #000;
+            padding: 6px 12px;
+            cursor: pointer;
+            background: #fff;
+            font-weight: bold;
+            font-size: 12px;
+            border-radius: 4px;
+            transition: all 0.15s;
+        }
+
+        .nav-tab:hover { background: #eef2ff; border-color: var(--active); }
+        .nav-tab.active {
+            background: var(--primary);
+            color: #fff;
+            box-shadow: 2px 2px 0 var(--accent);
+        }
+
+        /* 3-COLUMN WORKSPACE SHELL */
+        .page-workspace {
+            display: none;
+            flex: 1;
+            overflow: hidden;
+            width: 100%;
+        }
+        .page-workspace.active { display: flex; }
+
+        .side-panel {
+            width: 375px;
+            background: #fff;
+            border: var(--border);
+            margin: 10px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            overflow-y: auto;
+            border-radius: 8px;
+            flex-shrink: 0;
+        }
+
+        .center-canvas {
+            flex-grow: 1;
+            position: relative;
+            background: white;
+            border: var(--border);
+            margin: 10px 0;
+            border-radius: 8px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            background-image: radial-gradient(#ddd 1px, transparent 1px);
+            background-size: 20px 20px;
+            padding: 68px 18px 18px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .toolbar {
+            position: absolute;
+            top: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 100;
+            display: flex;
+            gap: 6px;
+            background: #fff;
+            padding: 7px 10px;
+            border: var(--border);
+            border-radius: 50px;
+            box-shadow: 0 4px 0 #000;
+            white-space: nowrap;
+        }
+
+        button {
+            font-family: inherit;
+            border: 1px solid #000;
+            padding: 5px 10px;
+            cursor: pointer;
+            background: white;
+            font-weight: bold;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        button:hover { background: #f3f4f6; }
+        button.active { background: var(--primary); color: white; }
+
+        .q-builder { background: #f9f9f9; padding: 10px; border: 1px dashed #000; }
+        select, input {
+            font-family: inherit;
+            padding: 5px;
+            border: 1px solid #000;
+            margin: 2px 0;
+            width: 100%;
+            font-size: 12px;
+        }
+
+        .sym-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 5px; }
+        .chip { border: 1px solid #000; text-align: center; padding: 4px; cursor: pointer; font-size: 11px; user-select: none; }
+        .chip.selected { background: var(--accent); font-weight: bold; }
+
+        .test-case-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .case-col { font-size: 11px; padding: 8px; border: 1px solid #ccc; background: #fff; border-radius: 4px; }
+
+        table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 4px; }
+        th, td { border: 1px solid #000; padding: 5px 4px; text-align: center; }
+        th { background: #f3f4f6; }
+
+        .section-box {
+            background: #fff;
+            border: 1.5px solid #000;
+            border-radius: 6px;
+            padding: 12px;
+        }
+
+        /* TAPE TRACE */
+        .tape-wrapper {
+            background: #eee;
+            padding: 10px;
+            border: 2px solid #000;
+            border-radius: 5px;
+        }
+        .tape-container {
+            display: flex;
+            gap: 4px;
+            margin: 8px 0;
+            justify-content: flex-start;
+            position: relative;
+            padding-bottom: 24px;
+            min-height: 58px;
+            overflow-x: auto;
+        }
+        .tape-cell {
+            min-width: 34px;
+            height: 34px;
+            border: 1px solid #000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            background: #fff;
+            font-size: 11px;
+        }
+        .tape-cell small { font-size: 8px; color: #555; }
+        .tape-cell.head { background: var(--accent); border-bottom: 3px solid var(--active); }
+        .string-ptr {
+            position: absolute;
+            bottom: 2px;
+            font-size: 16px;
+            transition: left 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            color: var(--active);
+            font-weight: bold;
+        }
+
+        /* GANTT CHART */
+        .gantt-track {
+            display: flex;
+            min-height: 54px;
+            border: 2px solid #000;
+            background: #f9fafb;
+            overflow-x: auto;
+            align-items: stretch;
+        }
+        .gantt-block {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-right: 1.5px solid #000;
+            font-weight: bold;
+            font-size: 12px;
+            position: relative;
+            min-width: 38px;
+            padding: 4px;
+        }
+        .gantt-block .g-time {
+            position: absolute;
+            bottom: 2px;
+            right: 4px;
+            font-size: 9px;
+            color: #111;
+        }
+        .gantt-block.active-tick {
+            outline: 3px solid var(--active);
+            z-index: 5;
+        }
+
+        /* PROCESS LIFECYCLE STATE NODES */
+        .lifecycle-stage {
+            position: relative;
+            height: 290px;
+            border: 1.5px solid #000;
+            background: #fff;
+            border-radius: 6px;
+        }
+        .os-node {
+            position: absolute;
+            width: 115px;
+            height: 50px;
+            border: 2px solid #000;
+            border-radius: 25px;
+            background: #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 11px;
+            z-index: 10;
+            transition: all 0.2s;
+        }
+        .os-node.current {
+            background: var(--active);
+            color: #fff;
+            box-shadow: 0 0 16px var(--active);
+            transform: scale(1.06);
+        }
+        .os-node.final { box-shadow: 0 0 0 3px #fff, 0 0 0 5px #000; }
+
+        /* MEMORY BAR */
+        .ram-bar {
+            display: flex;
+            height: 76px;
+            border: 2px solid #000;
+            background: #f3f4f6;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .ram-seg {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-right: 1.5px solid #000;
+            font-size: 11px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: opacity 0.15s;
+            overflow: hidden;
+            padding: 2px;
+            text-align: center;
+        }
+        .ram-seg:hover { opacity: 0.85; }
+        .ram-seg.free {
+            background: repeating-linear-gradient(45deg, #fff, #fff 6px, #e5e7eb 6px, #e5e7eb 12px);
+            color: #374151;
+        }
+
+        /* SYNCHRONIZATION ACTORS */
+        .sync-arena {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+            gap: 10px;
+        }
+        .actor-card {
+            border: 2px solid #000;
+            border-radius: 8px;
+            padding: 10px;
+            text-align: center;
+            background: #fff;
+            transition: all 0.2s;
+        }
+        .actor-card.cs { background: #dcfce7; border-color: var(--success); box-shadow: 0 0 12px rgba(34,197,94,0.4); }
+        .actor-card.blocked { background: #fee2e2; border-color: var(--danger); }
+
+        .code-box {
+            background: #111;
+            color: #e5e7eb;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            line-height: 1.5;
+        }
+        .code-line.hl { background: #1d4ed8; color: #fff; padding: 1px 4px; border-radius: 2px; }
+
+        .matrix-input {
+            width: 38px;
+            padding: 3px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        /* REMOTE COLLABORATOR CURSORS */
+        .remote-cursor {
+            position: fixed;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+            border: 1.5px solid #000;
+        }
+        .remote-cursor-label {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            font-size: 10px;
+            font-weight: bold;
+            white-space: nowrap;
+            background: #fff;
+            border: 1.5px solid #000;
+            padding: 2px 5px;
+            border-radius: 4px;
+            color: #000;
+            box-shadow: 2px 2px 0 #000;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- TOP NAVIGATION -->
+    <div class="top-nav">
+        <div class="brand">
+            <span class="brand-badge">SYSFORGE // OS</span>
+            <span>Kernel Workbench</span>
+            <span class="collab-pill" title="Real-time Socket.IO Sync">
+                <span class="pulse-dot" id="conn-dot"></span>
+                <span id="conn-status">Connecting...</span>
+            </span>
+        </div>
+        <div class="nav-tabs">
+            <button class="nav-tab active" id="tab-sched" onclick="switchPage('sched')">[01] CPU Scheduling & Gantt</button>
+            <button class="nav-tab" id="tab-proc" onclick="switchPage('proc')">[02] Process Management</button>
+            <button class="nav-tab" id="tab-mem" onclick="switchPage('mem')">[03] Memory Allocation</button>
+            <button class="nav-tab" id="tab-sync" onclick="switchPage('sync')">[04] Synchronization</button>
+            <button class="nav-tab" id="tab-dead" onclick="switchPage('dead')">[05] Deadlock Analysis</button>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PAGE 1: CPU SCHEDULING & GANTT CHART VISUALIZATION                    -->
+    <!-- ===================================================================== -->
+    <div class="page-workspace active" id="page-sched">
+        <div class="side-panel">
+            <h3 style="margin:0">1. Scheduler Design</h3>
+            <div class="q-builder">
+                <label><b>Algorithm:</b></label>
+                <select id="sched-algo" onchange="updateSchedRule(); broadcastOS();">
+                    <option value="FCFS">FCFS (First-Come, First-Served)</option>
+                    <option value="SJF">SJF (Shortest Job First - Non-Preemptive)</option>
+                    <option value="SRTF">SRTF (Shortest Remaining Time First)</option>
+                    <option value="RR">Round Robin (Preemptive Quantum)</option>
+                    <option value="PRIO_NP">Priority (Non-Preemptive, Lower # = Higher)</option>
+                    <option value="PRIO_P">Priority (Preemptive, Lower # = Higher)</option>
+                </select>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:4px;">
+                    <div>
+                        <label style="font-size:11px;"><b>Time Quantum (q):</b></label>
+                        <input type="number" id="sched-q" value="2" min="1" max="10" onchange="computeSchedule(); broadcastOS();">
+                    </div>
+                    <div>
+                        <label style="font-size:11px;"><b>Context Switch (cs):</b></label>
+                        <input type="number" id="sched-cs" value="0" min="0" max="3" onchange="computeSchedule(); broadcastOS();">
+                    </div>
+                </div>
+                <div id="sched-formula" style="font-size:11px; margin-top:6px; font-weight:bold; color:var(--active);"></div>
+            </div>
+
+            <div>
+                <b>Add Process to Ready Queue:</b>
+                <div style="display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:4px; margin-top:4px;">
+                    <input type="text" id="in-pid" value="P5" placeholder="PID">
+                    <input type="number" id="in-at" value="4" min="0" placeholder="AT">
+                    <input type="number" id="in-bt" value="3" min="1" placeholder="BT">
+                    <input type="number" id="in-pr" value="2" min="1" placeholder="Prio">
+                </div>
+                <button onclick="addSchedProcess()" style="width:100%; margin-top:4px; background:var(--accent);">+ Enqueue Process</button>
+            </div>
+
+            <div>
+                <b>Benchmark Workloads:</b>
+                <div class="sym-grid" style="grid-template-columns:repeat(3,1fr);">
+                    <div class="chip" onclick="loadSchedPreset('convoy')">Convoy</div>
+                    <div class="chip" onclick="loadSchedPreset('rr_mix')">RR Mix</div>
+                    <div class="chip" onclick="loadSchedPreset('preempt')">Preempt</div>
+                </div>
+            </div>
+
+            <div class="test-case-grid">
+                <div class="case-col" style="border-top:3px solid var(--success)">
+                    <b>Avg Turnaround:</b><div id="kpi-tat" style="font-size:14px; font-weight:bold; margin-top:3px;">0.00 ms</div>
+                </div>
+                <div class="case-col" style="border-top:3px solid var(--active)">
+                    <b>Avg Waiting:</b><div id="kpi-wt" style="font-size:14px; font-weight:bold; margin-top:3px;">0.00 ms</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="center-canvas">
+            <div class="toolbar">
+                <button class="active" onclick="computeSchedule(); broadcastOS();">Compile Schedule</button>
+                <button onclick="stepSchedTick(); broadcastOS();" style="background:var(--active); color:#fff;">Step Tick ⮕</button>
+                <button onclick="toggleSchedPlay()" id="btn-sched-play">▶ Auto Run</button>
+                <button onclick="resetSchedTrace(); broadcastOS();" style="color:var(--danger);">Reset Trace</button>
+            </div>
+
+            <div class="section-box">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                    <b>Gantt Chart Visualization (CPU Execution Timeline)</b>
+                    <span id="gantt-clock-badge" style="font-size:11px; font-weight:bold; color:var(--active);">t = 0</span>
+                </div>
+                <div class="gantt-track" id="gantt-track"></div>
+                <div id="gantt-legend" style="display:flex; gap:10px; flex-wrap:wrap; margin-top:8px; font-size:11px;"></div>
+            </div>
+
+            <div class="section-box">
+                <b>Ready Queue & CPU Dispatch State @ Tick <span id="rq-tick-lbl">0</span></b>
+                <div style="display:grid; grid-template-columns:1fr 2fr; gap:10px; margin-top:8px;">
+                    <div style="border:2px solid var(--active); padding:10px; border-radius:6px; text-align:center; background:#eef2ff;">
+                        <div style="font-size:10px; font-weight:bold;">RUNNING ON CPU</div>
+                        <div id="cpu-running-box" style="font-size:20px; font-weight:bold; margin-top:4px; color:var(--active);">IDLE</div>
+                    </div>
+                    <div style="border:1.5px dashed #000; padding:10px; border-radius:6px;">
+                        <div style="font-size:10px; font-weight:bold;">READY QUEUE (WAITING)</div>
+                        <div id="cpu-ready-list" style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section-box">
+                <b>Per-Process Metrics Table (CT, TAT, WT, RT)</b>
+                <table>
+                    <thead>
+                        <tr><th>PID</th><th>AT</th><th>BT</th><th>Prio</th><th>CT</th><th>TAT = CT-AT</th><th>WT = TAT-BT</th><th>RT</th><th>Action</th></tr>
+                    </thead>
+                    <tbody id="sched-metrics-body"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="side-panel">
+            <h3 style="margin:0">2. Execution Tick Tape</h3>
+            <div class="tape-wrapper">
+                <div style="font-size:11px; font-weight:bold;">CPU Dispatch Tape (1 cell = 1 time unit):</div>
+                <div class="tape-container" id="sched-tape"></div>
+                <div style="display:flex; gap:5px;">
+                    <button onclick="resetSchedTrace(); broadcastOS();" style="flex:1;">Load</button>
+                    <button onclick="stepSchedTick(); broadcastOS();" style="flex:1; background:var(--active); color:#fff;">Step ⮕</button>
+                </div>
+                <div id="sched-trace-msg" style="text-align:center; margin-top:8px; font-weight:bold; font-size:11px;">Ready to dispatch</div>
+            </div>
+
+            <h3 style="margin:0">3. Performance Summary</h3>
+            <table>
+                <thead><tr><th>Metric</th><th>Value</th></tr></thead>
+                <tbody id="sched-summary-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PAGE 2: PROCESS MANAGEMENT (PCB & 5-STATE LIFECYCLE)                  -->
+    <!-- ===================================================================== -->
+    <div class="page-workspace" id="page-proc">
+        <div class="side-panel">
+            <h3 style="margin:0">1. Kernel Process Control</h3>
+            <div class="q-builder">
+                <label><b>Create New Process (fork / exec):</b></label>
+                <input type="text" id="pm-name" value="worker_daemon" placeholder="Process Image Name">
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+                    <input type="number" id="pm-burst" value="4" min="1" max="12" placeholder="CPU Burst">
+                    <select id="pm-prio">
+                        <option value="1">Priority 1 (High)</option>
+                        <option value="2" selected>Priority 2 (Normal)</option>
+                        <option value="3">Priority 3 (Low)</option>
+                    </select>
+                </div>
+                <button onclick="forkProcess(); broadcastOS();" style="width:100%; margin-top:6px; background:var(--accent);">+ sys_fork() Process</button>
+            </div>
+
+            <div>
+                <b>Kernel Transition Syscalls (Selected PID):</b>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:6px;">
+                    <button onclick="procTransition('ADMIT'); broadcastOS();">Admit → READY</button>
+                    <button onclick="procTransition('DISPATCH'); broadcastOS();" style="border-color:var(--active); color:var(--active);">Dispatch → RUN</button>
+                    <button onclick="procTransition('PREEMPT'); broadcastOS();">Preempt → READY</button>
+                    <button onclick="procTransition('IO_WAIT'); broadcastOS();" style="border-color:var(--warning);">I/O Req → WAIT</button>
+                    <button onclick="procTransition('IO_DONE'); broadcastOS();">I/O Int → READY</button>
+                    <button onclick="procTransition('EXIT'); broadcastOS();" style="border-color:var(--danger); color:var(--danger);">exit() → TERM</button>
+                </div>
+            </div>
+
+            <div class="test-case-grid">
+                <div class="case-col" style="border-top:3px solid var(--active)">
+                    <b>Context Switches:</b><div id="pm-cs-count" style="font-size:15px; font-weight:bold; margin-top:4px;">0</div>
+                </div>
+                <div class="case-col" style="border-top:3px solid var(--success)">
+                    <b>Active PCBs:</b><div id="pm-active-count" style="font-size:15px; font-weight:bold; margin-top:4px;">0</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="center-canvas">
+            <div class="toolbar">
+                <button class="active" onclick="procTransition('DISPATCH'); broadcastOS();">Dispatch</button>
+                <button onclick="procTransition('IO_WAIT'); broadcastOS();">I/O Block</button>
+                <button onclick="procTransition('IO_DONE'); broadcastOS();">I/O Wakeup</button>
+                <button onclick="procTransition('EXIT'); broadcastOS();">Terminate</button>
+                <button onclick="resetProcModule(); broadcastOS();" style="color:var(--danger);">Reset Kernel</button>
+            </div>
+
+            <div class="section-box">
+                <b>5-State Process Lifecycle Automaton (Active Process Highlighted)</b>
+                <div class="lifecycle-stage" id="lifecycle-stage" style="margin-top:8px;">
+                    <svg style="position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none;">
+                        <defs>
+                            <marker id="pm-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                                <path d="M 0 0 L 10 5 L 0 10 z" fill="#000"/>
+                            </marker>
+                        </defs>
+                        <line x1="135" y1="65" x2="245" y2="65" stroke="#000" stroke-width="2" marker-end="url(#pm-arrow)"/>
+                        <line x1="365" y1="55" x2="495" y2="55" stroke="#000" stroke-width="2" marker-end="url(#pm-arrow)"/>
+                        <line x1="495" y1="78" x2="365" y2="78" stroke="#000" stroke-width="2" stroke-dasharray="4" marker-end="url(#pm-arrow)"/>
+                        <line x1="615" y1="65" x2="715" y2="65" stroke="#000" stroke-width="2" marker-end="url(#pm-arrow)"/>
+                        <line x1="555" y1="92" x2="465" y2="195" stroke="#000" stroke-width="2" marker-end="url(#pm-arrow)"/>
+                        <line x1="400" y1="195" x2="310" y2="92" stroke="#000" stroke-width="2" marker-end="url(#pm-arrow)"/>
+                    </svg>
+                    <div class="os-node" id="node-NEW" style="left:20px; top:40px;">NEW</div>
+                    <div class="os-node" id="node-READY" style="left:250px; top:40px;">READY</div>
+                    <div class="os-node" id="node-RUNNING" style="left:500px; top:40px;">RUNNING</div>
+                    <div class="os-node final" id="node-TERMINATED" style="left:720px; top:40px;">TERMINATED</div>
+                    <div class="os-node" id="node-WAITING" style="left:375px; top:195px;">WAITING (I/O)</div>
+                </div>
+            </div>
+
+            <div class="section-box">
+                <b>Kernel Process Table (Click any row to inspect PCB & transition state)</b>
+                <table>
+                    <thead>
+                        <tr><th>PID</th><th>Image Name</th><th>State</th><th>PC (Hex)</th><th>Burst Rem</th><th>Priority</th><th>Parent PPID</th></tr>
+                    </thead>
+                    <tbody id="pm-table-body"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="side-panel">
+            <h3 style="margin:0">2. Syscall Transition Tape</h3>
+            <div class="tape-wrapper">
+                <div style="font-size:11px; font-weight:bold;">Kernel Event History:</div>
+                <div class="tape-container" id="pm-tape"></div>
+                <div id="pm-trace-msg" style="text-align:center; font-weight:bold; font-size:11px;">Select a process PCB</div>
+            </div>
+
+            <h3 style="margin:0">3. Active PCB Inspector</h3>
+            <table id="pcb-inspector-table">
+                <thead><tr><th>PCB Register / Field</th><th>Value</th></tr></thead>
+                <tbody id="pcb-inspector-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PAGE 3: MEMORY ALLOCATION (CONTIGUOUS + PAGING)                       -->
+    <!-- ===================================================================== -->
+    <div class="page-workspace" id="page-mem">
+        <div class="side-panel">
+            <h3 style="margin:0">1. Memory Partition Config</h3>
+            <div class="q-builder">
+                <label><b>Contiguous Fit Strategy:</b></label>
+                <select id="mem-strategy" onchange="broadcastOS()">
+                    <option value="FIRST">First Fit (First sufficient hole)</option>
+                    <option value="BEST">Best Fit (Smallest sufficient hole)</option>
+                    <option value="WORST">Worst Fit (Largest available hole)</option>
+                </select>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:6px;">
+                    <input type="text" id="mem-pid" value="P4" placeholder="Process ID">
+                    <input type="number" id="mem-size" value="128" min="16" max="512" step="16" placeholder="KB">
+                </div>
+                <button onclick="mallocBlock(); broadcastOS();" style="width:100%; margin-top:6px; background:var(--accent);">malloc(size) Allocate</button>
+            </div>
+
+            <div class="q-builder">
+                <label><b>Page Replacement Tape (Demand Paging):</b></label>
+                <select id="page-algo" onchange="runPagingSim(); broadcastOS();">
+                    <option value="FIFO">FIFO (First-In, First-Out)</option>
+                    <option value="LRU">LRU (Least Recently Used)</option>
+                    <option value="OPT">Optimal (Belady MIN)</option>
+                </select>
+                <input type="text" id="page-ref-str" value="7,0,1,2,0,3,0,4,2,3,0,3,2" oninput="runPagingSim(); broadcastOS();">
+                <label style="font-size:11px;"><b>Physical Frames:</b></label>
+                <input type="number" id="page-frames" value="3" min="2" max="6" onchange="runPagingSim(); broadcastOS();">
+            </div>
+
+            <div class="test-case-grid">
+                <div class="case-col" style="border-top:3px solid var(--danger)">
+                    <b>External Frag:</b><div id="mem-ext-frag" style="font-size:14px; font-weight:bold; margin-top:4px;">0 KB</div>
+                </div>
+                <div class="case-col" style="border-top:3px solid var(--active)">
+                    <b>Page Faults:</b><div id="mem-fault-rate" style="font-size:14px; font-weight:bold; margin-top:4px;">0 / 0</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="center-canvas">
+            <div class="toolbar">
+                <button class="active" onclick="mallocBlock(); broadcastOS();">+ Allocate</button>
+                <button onclick="compactMemory(); broadcastOS();" style="border-color:var(--success); color:var(--success);">Compact RAM</button>
+                <button onclick="stepPageTrace(); broadcastOS();" style="background:var(--active); color:#fff;">Step Page ⮕</button>
+                <button onclick="resetMemoryModule(); broadcastOS();" style="color:var(--danger);">Reset RAM</button>
+            </div>
+
+            <div class="section-box">
+                <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+                    <b>Physical RAM Address Space (1024 KB) — Click allocated block to free()</b>
+                    <span id="mem-free-lbl" style="font-size:11px; font-weight:bold;"></span>
+                </div>
+                <div class="ram-bar" id="ram-bar"></div>
+            </div>
+
+            <div class="section-box">
+                <b>Segment Allocation & Base/Limit Register Table</b>
+                <table>
+                    <thead><tr><th>Segment</th><th>Base Addr</th><th>Limit (Size)</th><th>Status</th><th>Action</th></tr></thead>
+                    <tbody id="mem-seg-body"></tbody>
+                </table>
+            </div>
+
+            <div class="section-box">
+                <b>Physical Frame Table Matrix (Paging Trace)</b>
+                <table>
+                    <thead id="page-matrix-head"></thead>
+                    <tbody id="page-matrix-body"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="side-panel">
+            <h3 style="margin:0">2. Page Reference Tape</h3>
+            <div class="tape-wrapper">
+                <div class="tape-container" id="page-tape"></div>
+                <div style="display:flex; gap:5px;">
+                    <button onclick="initPageTrace(); broadcastOS();" style="flex:1;">Load</button>
+                    <button onclick="stepPageTrace(); broadcastOS();" style="flex:1; background:var(--active); color:#fff;">Step ⮕</button>
+                </div>
+                <div id="page-trace-msg" style="text-align:center; margin-top:8px; font-weight:bold; font-size:11px;"></div>
+            </div>
+
+            <h3 style="margin:0">3. Memory Telemetry</h3>
+            <table>
+                <thead><tr><th>Parameter</th><th>Value</th></tr></thead>
+                <tbody id="mem-telemetry-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PAGE 4: SYNCHRONIZATION (SEMAPHORES & CRITICAL SECTIONS)              -->
+    <!-- ===================================================================== -->
+    <div class="page-workspace" id="page-sync">
+        <div class="side-panel">
+            <h3 style="margin:0">1. Concurrency Primitive</h3>
+            <div class="q-builder">
+                <label><b>Classical Problem:</b></label>
+                <select id="sync-problem" onchange="initSyncModule(); broadcastOS();">
+                    <option value="MUTEX">Mutex Lock (Critical Section Guard)</option>
+                    <option value="PRODCONS">Producer-Consumer (Bounded Buffer N=4)</option>
+                    <option value="PHIL">Dining Philosophers (5 Forks)</option>
+                </select>
+                <div id="sync-desc" style="font-size:11px; margin-top:6px; color:var(--active); font-weight:bold;"></div>
+            </div>
+
+            <div>
+                <b>Thread Semaphore Operations:</b>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:6px;">
+                    <button onclick="stepSyncOp('ACQUIRE'); broadcastOS();" style="background:var(--accent);">wait(S) / P()</button>
+                    <button onclick="stepSyncOp('RELEASE'); broadcastOS();" style="border-color:var(--success); color:var(--success);">signal(S) / V()</button>
+                </div>
+                <button onclick="forceSyncDeadlock(); broadcastOS();" style="width:100%; margin-top:6px; border-color:var(--danger); color:var(--danger);">Simulate Circular Hold</button>
+            </div>
+
+            <div class="code-box" id="sync-code-box">
+                <div class="code-line" id="cl-1">do {</div>
+                <div class="code-line" id="cl-2">  wait(mutex); // P(S)</div>
+                <div class="code-line" id="cl-3">  /* CRITICAL SECTION */</div>
+                <div class="code-line" id="cl-4">  signal(mutex); // V(S)</div>
+                <div class="code-line" id="cl-5">} while (true);</div>
+            </div>
+        </div>
+
+        <div class="center-canvas">
+            <div class="toolbar">
+                <button class="active" onclick="stepSyncOp('ACQUIRE'); broadcastOS();">Step Thread P()</button>
+                <button onclick="stepSyncOp('RELEASE'); broadcastOS();">Signal V()</button>
+                <button onclick="initSyncModule(); broadcastOS();" style="color:var(--danger);">Reset Semaphores</button>
+            </div>
+
+            <div class="section-box">
+                <b>Concurrent Thread / Actor States</b>
+                <div class="sync-arena" id="sync-arena" style="margin-top:8px;"></div>
+            </div>
+
+            <div class="section-box">
+                <b>Bounded Buffer / Shared Resource Slots</b>
+                <div id="sync-buffer-view" style="display:flex; gap:8px; margin-top:8px; min-height:46px; align-items:center;"></div>
+            </div>
+
+            <div class="section-box">
+                <b>Kernel Semaphore Control Blocks</b>
+                <table>
+                    <thead><tr><th>Semaphore</th><th>Counter Value</th><th>Blocked Wait Queue</th><th>Status</th></tr></thead>
+                    <tbody id="sync-sem-body"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="side-panel">
+            <h3 style="margin:0">2. Atomic Operation Tape</h3>
+            <div class="tape-wrapper">
+                <div class="tape-container" id="sync-tape"></div>
+                <div id="sync-trace-msg" style="text-align:center; font-weight:bold; font-size:11px;"></div>
+            </div>
+
+            <h3 style="margin:0">3. Mutual Exclusion Audit</h3>
+            <table>
+                <thead><tr><th>Invariant</th><th>Check</th></tr></thead>
+                <tbody id="sync-audit-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PAGE 5: DEADLOCK ANALYSIS (BANKER'S ALGORITHM & RAG)                  -->
+    <!-- ===================================================================== -->
+    <div class="page-workspace" id="page-dead">
+        <div class="side-panel">
+            <h3 style="margin:0">1. Deadlock & Banker Config</h3>
+            <div class="q-builder">
+                <label><b>System Scenario Preset:</b></label>
+                <select id="dead-preset" onchange="loadDeadPreset(); broadcastOS();">
+                    <option value="SAFE">Safe State (Silberschatz Classic)</option>
+                    <option value="UNSAFE">Unsafe / Potential Deadlock State</option>
+                </select>
+                <div style="margin-top:6px;">
+                    <label style="font-size:11px;"><b>Available Vector [R0, R1, R2]:</b></label>
+                    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:4px;">
+                        <input type="number" id="avail-0" value="3" min="0" onchange="recalcBanker(); broadcastOS();">
+                        <input type="number" id="avail-1" value="3" min="0" onchange="recalcBanker(); broadcastOS();">
+                        <input type="number" id="avail-2" value="2" min="0" onchange="recalcBanker(); broadcastOS();">
+                    </div>
+                </div>
+            </div>
+
+            <div class="q-builder">
+                <label><b>Dynamic Resource Request Test:</b></label>
+                <select id="req-pid">
+                    <option value="0">Process P0</option>
+                    <option value="1" selected>Process P1</option>
+                    <option value="2">Process P2</option>
+                    <option value="3">Process P3</option>
+                    <option value="4">Process P4</option>
+                </select>
+                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:4px; margin-top:4px;">
+                    <input type="number" id="req-0" value="1" min="0">
+                    <input type="number" id="req-1" value="0" min="0">
+                    <input type="number" id="req-2" value="2" min="0">
+                </div>
+                <button onclick="testResourceRequest(); broadcastOS();" style="width:100%; margin-top:6px; background:var(--accent);">Test Request Safety</button>
+            </div>
+
+            <div class="case-col" id="dead-verdict-box" style="border-top:4px solid var(--success)">
+                <b>Safety Verdict:</b>
+                <div id="dead-verdict-text" style="font-size:12px; font-weight:bold; margin-top:4px;"></div>
+            </div>
+        </div>
+
+        <div class="center-canvas">
+            <div class="toolbar">
+                <button class="active" onclick="recalcBanker(); broadcastOS();">Run Safety Check</button>
+                <button onclick="stepBankerTrace(); broadcastOS();" style="background:var(--active); color:#fff;">Step Safety ⮕</button>
+                <button onclick="loadDeadPreset(); broadcastOS();" style="color:var(--danger);">Reset Matrices</button>
+            </div>
+
+            <div class="section-box">
+                <b>Allocation, Max & Computed Need Matrices (Need = Max - Allocation)</b>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>PID</th>
+                            <th colspan="3">Allocation (R0 R1 R2)</th>
+                            <th colspan="3">Max Claim (R0 R1 R2)</th>
+                            <th colspan="3">Need (Max - Alloc)</th>
+                            <th>Finish</th>
+                        </tr>
+                    </thead>
+                    <tbody id="banker-matrix-body"></tbody>
+                </table>
+            </div>
+
+            <div class="section-box">
+                <b>Resource Allocation Graph (RAG) & Cycle Detection Status</b>
+                <div id="rag-status-banner" style="padding:10px; border:1.5px solid #000; border-radius:6px; margin-top:6px; font-weight:bold; font-size:12px;"></div>
+            </div>
+        </div>
+
+        <div class="side-panel">
+            <h3 style="margin:0">2. Safe Sequence Tape</h3>
+            <div class="tape-wrapper">
+                <div class="tape-container" id="dead-tape"></div>
+                <div style="display:flex; gap:5px;">
+                    <button onclick="initBankerTrace(); broadcastOS();" style="flex:1;">Load</button>
+                    <button onclick="stepBankerTrace(); broadcastOS();" style="flex:1; background:var(--active); color:#fff;">Step ⮕</button>
+                </div>
+                <div id="dead-trace-msg" style="text-align:center; margin-top:8px; font-weight:bold; font-size:11px;"></div>
+            </div>
+
+            <h3 style="margin:0">3. Work Vector Trace Log</h3>
+            <table>
+                <thead><tr><th>Step</th><th>Process</th><th>Work Vector</th></tr></thead>
+                <tbody id="banker-work-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        /* ========================================================================= */
+        /* SOCKET.IO REAL-TIME MULTI-USER COLLABORATION ENGINE                       */
+        /* ========================================================================= */
+        const socket = io();
+        let activeTab = 'sched';
+        let myUserInfo = null;
+        const remoteCursors = {};
+        let isApplyingRemote = false;
+
+        socket.on('connect', () => {
+            document.getElementById('conn-dot').style.background = 'var(--success)';
+            document.getElementById('conn-status').innerText = 'LIVE (1 online)';
+        });
+
+        socket.on('disconnect', () => {
+            document.getElementById('conn-dot').style.background = 'var(--danger)';
+            document.getElementById('conn-status').innerText = 'Offline';
+        });
+
+        socket.on('user-info', (info) => {
+            myUserInfo = info;
+        });
+
+        socket.on('users-count', (count) => {
+            document.getElementById('conn-status').innerText = `LIVE (${count} online)`;
+        });
+
+        socket.on('cursor-update', (data) => {
+            let el = remoteCursors[data.id];
+            if (!el) {
+                el = document.createElement('div');
+                el.className = 'remote-cursor';
+                el.innerHTML = `<div class="remote-cursor-label"></div>`;
+                document.body.appendChild(el);
+                remoteCursors[data.id] = el;
+            }
+            el.style.background = data.user.color;
+            el.style.left = (data.x * window.innerWidth) + 'px';
+            el.style.top = (data.y * window.innerHeight) + 'px';
+            el.querySelector('.remote-cursor-label').innerText = `${data.user.name} [${data.tab.toUpperCase()}]`;
+            el.style.display = (data.tab === activeTab) ? 'block' : 'none';
+        });
+
+        socket.on('cursor-remove', (id) => {
+            if (remoteCursors[id]) {
+                remoteCursors[id].remove();
+                delete remoteCursors[id];
+            }
+        });
+
+        let lastCursorEmit = 0;
+        document.addEventListener('mousemove', (e) => {
+            const now = Date.now();
+            if (now - lastCursorEmit > 35) {
+                lastCursorEmit = now;
+                socket.emit('cursor-move', {
+                    x: e.clientX / window.innerWidth,
+                    y: e.clientY / window.innerHeight,
+                    tab: activeTab
+                });
+            }
+        });
+
+        function broadcastOS() {
+            if (isApplyingRemote) return;
+            const payload = {
+                sched: {
+                    algo: document.getElementById('sched-algo').value,
+                    q: document.getElementById('sched-q').value,
+                    cs: document.getElementById('sched-cs').value,
+                    processes: schedProcesses,
+                    tickIdx: schedTickIdx
+                },
+                proc: {
+                    list: procList,
+                    selectedPid: selectedPid,
+                    csCount: pmContextSwitches,
+                    events: pmEvents
+                },
+                mem: {
+                    strategy: document.getElementById('mem-strategy').value,
+                    blocks: memBlocks,
+                    pageAlgo: document.getElementById('page-algo').value,
+                    pageStr: document.getElementById('page-ref-str').value,
+                    pageFrames: document.getElementById('page-frames').value,
+                    pageIdx: pageStepIdx
+                },
+                sync: {
+                    problem: document.getElementById('sync-problem').value,
+                    actors: syncActors,
+                    sem: syncSem,
+                    buffer: syncBuffer,
+                    events: syncEvents
+                },
+                dead: {
+                    preset: document.getElementById('dead-preset').value,
+                    avail: [
+                        parseInt(document.getElementById('avail-0').value) || 0,
+                        parseInt(document.getElementById('avail-1').value) || 0,
+                        parseInt(document.getElementById('avail-2').value) || 0
+                    ],
+                    alloc: allocM,
+                    max: maxM,
+                    stepIdx: bankerStepIdx
+                }
+            };
+            socket.emit('os-update', payload);
+        }
+
+        socket.on('sync-os', (data) => {
+            if (!data) return;
+            isApplyingRemote = true;
+            try {
+                if (data.sched) {
+                    document.getElementById('sched-algo').value = data.sched.algo;
+                    document.getElementById('sched-q').value = data.sched.q;
+                    document.getElementById('sched-cs').value = data.sched.cs;
+                    schedProcesses = data.sched.processes;
+                    schedTickIdx = data.sched.tickIdx;
+                    updateSchedRule(false);
+                    renderSchedTickState();
+                }
+                if (data.proc) {
+                    procList = data.proc.list;
+                    selectedPid = data.proc.selectedPid;
+                    pmContextSwitches = data.proc.csCount;
+                    pmEvents = data.proc.events;
+                    renderProcModule();
+                }
+                if (data.mem) {
+                    document.getElementById('mem-strategy').value = data.mem.strategy;
+                    memBlocks = data.mem.blocks;
+                    document.getElementById('page-algo').value = data.mem.pageAlgo;
+                    document.getElementById('page-ref-str').value = data.mem.pageStr;
+                    document.getElementById('page-frames').value = data.mem.pageFrames;
+                    renderMemoryBlocks();
+                    runPagingSim(false);
+                    pageStepIdx = data.mem.pageIdx;
+                    renderPageTraceState();
+                }
+                if (data.sync) {
+                    document.getElementById('sync-problem').value = data.sync.problem;
+                    syncActors = data.sync.actors;
+                    syncSem = data.sync.sem;
+                    syncBuffer = data.sync.buffer;
+                    syncEvents = data.sync.events;
+                    renderSyncModule();
+                }
+                if (data.dead) {
+                    document.getElementById('dead-preset').value = data.dead.preset;
+                    document.getElementById('avail-0').value = data.dead.avail[0];
+                    document.getElementById('avail-1').value = data.dead.avail[1];
+                    document.getElementById('avail-2').value = data.dead.avail[2];
+                    allocM = data.dead.alloc;
+                    maxM = data.dead.max;
+                    recalcBanker(false);
+                    bankerStepIdx = data.dead.stepIdx;
+                    renderBankerStepState();
+                }
+            } finally {
+                isApplyingRemote = false;
+            }
+        });
+
+        /* ========================================================================= */
+        /* NAVIGATION SWITCHER                                                       */
+        /* ========================================================================= */
+        function switchPage(pageId) {
+            activeTab = pageId;
+            document.querySelectorAll('.page-workspace').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            document.getElementById('page-' + pageId).classList.add('active');
+            document.getElementById('tab-' + pageId).classList.add('active');
+        }
+
+        const PROC_COLORS = ['#93c5fd', '#fca5a5', '#86efac', '#fde047', '#d8b4fe', '#fdba74', '#5eead4'];
+
+        /* ========================================================================= */
+        /* MODULE 1: CPU SCHEDULING & GANTT CHART                                    */
+        /* ========================================================================= */
+        let schedProcesses = [
+            { pid: 'P1', at: 0, bt: 5, prio: 2, color: PROC_COLORS[0] },
+            { pid: 'P2', at: 1, bt: 3, prio: 1, color: PROC_COLORS[1] },
+            { pid: 'P3', at: 2, bt: 6, prio: 3, color: PROC_COLORS[2] },
+            { pid: 'P4', at: 3, bt: 2, prio: 2, color: PROC_COLORS[3] }
+        ];
+        let schedTimeline = [];
+        let schedTickIdx = 0;
+        let schedTimer = null;
+
+        function updateSchedRule(shouldCompute = true) {
+            const algo = document.getElementById('sched-algo').value;
+            const rules = {
+                FCFS: 'Dispatch: argmin(ArrivalTime) | Non-Preemptive',
+                SJF: 'Dispatch: argmin(BurstTime) | Non-Preemptive',
+                SRTF: 'Dispatch: argmin(RemainingTime) | Preemptive',
+                RR: 'Dispatch: Circular FIFO + Time Quantum Preemption',
+                PRIO_NP: 'Dispatch: argmin(Priority#) | Non-Preemptive',
+                PRIO_P: 'Dispatch: argmin(Priority#) | Preemptive'
+            };
+            document.getElementById('sched-formula').innerText = rules[algo];
+            if (shouldCompute) computeSchedule();
+        }
+
+        function addSchedProcess() {
+            const pid = document.getElementById('in-pid').value.trim() || `P${schedProcesses.length + 1}`;
+            const at = Math.max(0, parseInt(document.getElementById('in-at').value) || 0);
+            const bt = Math.max(1, parseInt(document.getElementById('in-bt').value) || 1);
+            const prio = Math.max(1, parseInt(document.getElementById('in-pr').value) || 1);
+            schedProcesses.push({ pid, at, bt, prio, color: PROC_COLORS[schedProcesses.length % PROC_COLORS.length] });
+            document.getElementById('in-pid').value = `P${schedProcesses.length + 1}`;
+            computeSchedule();
+            broadcastOS();
+        }
+
+        function removeSchedProcess(idx) {
+            schedProcesses.splice(idx, 1);
+            computeSchedule();
+            broadcastOS();
+        }
+
+        function loadSchedPreset(name) {
+            if (name === 'convoy') {
+                schedProcesses = [
+                    { pid: 'P1', at: 0, bt: 10, prio: 3, color: PROC_COLORS[0] },
+                    { pid: 'P2', at: 1, bt: 1, prio: 1, color: PROC_COLORS[1] },
+                    { pid: 'P3', at: 2, bt: 2, prio: 2, color: PROC_COLORS[2] }
+                ];
+            } else if (name === 'rr_mix') {
+                schedProcesses = [
+                    { pid: 'P1', at: 0, bt: 5, prio: 2, color: PROC_COLORS[0] },
+                    { pid: 'P2', at: 1, bt: 4, prio: 1, color: PROC_COLORS[1] },
+                    { pid: 'P3', at: 2, bt: 2, prio: 3, color: PROC_COLORS[2] },
+                    { pid: 'P4', at: 4, bt: 3, prio: 2, color: PROC_COLORS[3] }
+                ];
+            } else {
+                schedProcesses = [
+                    { pid: 'P1', at: 0, bt: 7, prio: 3, color: PROC_COLORS[0] },
+                    { pid: 'P2', at: 2, bt: 4, prio: 2, color: PROC_COLORS[1] },
+                    { pid: 'P3', at: 4, bt: 1, prio: 1, color: PROC_COLORS[2] },
+                    { pid: 'P4', at: 5, bt: 4, prio: 2, color: PROC_COLORS[3] }
+                ];
+            }
+            computeSchedule();
+            broadcastOS();
+        }
+
+        function computeSchedule() {
+            const algo = document.getElementById('sched-algo').value;
+            const quantum = Math.max(1, parseInt(document.getElementById('sched-q').value) || 2);
+            const csCost = Math.max(0, parseInt(document.getElementById('sched-cs').value) || 0);
+
+            const procs = schedProcesses.map(p => ({
+                ...p, rem: p.bt, ct: 0, rt: -1, started: false
+            }));
+
+            let time = 0, completed = 0, n = procs.length;
+            let timeline = [], rrQueue = [], lastPid = null, qSlice = 0, currentProc = null;
+
+            const enqueueArrivals = (t) => {
+                procs.forEach(p => {
+                    if (p.at === t && !rrQueue.includes(p) && p.rem > 0 && p !== currentProc) {
+                        rrQueue.push(p);
+                    }
+                });
+            };
+
+            enqueueArrivals(0);
+            let safety = 0;
+
+            while (completed < n && safety < 250) {
+                safety++;
+                let ready = procs.filter(p => p.at <= time && p.rem > 0);
+
+                if (ready.length === 0) {
+                    timeline.push({ t: time, pid: 'IDLE', color: '#e5e7eb', ready: [] });
+                    time++;
+                    enqueueArrivals(time);
+                    lastPid = 'IDLE';
+                    continue;
+                }
+
+                let chosen = null;
+                if (algo === 'FCFS') {
+                    if (currentProc && currentProc.rem > 0) chosen = currentProc;
+                    else chosen = ready.sort((a, b) => a.at - b.at)[0];
+                } else if (algo === 'SJF') {
+                    if (currentProc && currentProc.rem > 0) chosen = currentProc;
+                    else chosen = ready.sort((a, b) => a.bt - b.bt || a.at - b.at)[0];
+                } else if (algo === 'SRTF') {
+                    chosen = ready.sort((a, b) => a.rem - b.rem || a.at - b.at)[0];
+                } else if (algo === 'PRIO_NP') {
+                    if (currentProc && currentProc.rem > 0) chosen = currentProc;
+                    else chosen = ready.sort((a, b) => a.prio - b.prio || a.at - b.at)[0];
+                } else if (algo === 'PRIO_P') {
+                    chosen = ready.sort((a, b) => a.prio - b.prio || a.at - b.at)[0];
+                } else if (algo === 'RR') {
+                    if (currentProc && currentProc.rem > 0 && qSlice < quantum) {
+                        chosen = currentProc;
+                    } else {
+                        if (currentProc && currentProc.rem > 0) rrQueue.push(currentProc);
+                        qSlice = 0;
+                        chosen = rrQueue.shift() || ready[0];
+                    }
+                }
+
+                if (csCost > 0 && lastPid && lastPid !== 'IDLE' && lastPid !== 'CS' && lastPid !== chosen.pid) {
+                    for (let c = 0; c < csCost; c++) {
+                        timeline.push({ t: time, pid: 'CS', color: '#111', textColor: '#fff', ready: ready.map(r => r.pid) });
+                        time++;
+                        enqueueArrivals(time);
+                    }
+                    lastPid = 'CS';
+                }
+
+                if (!chosen.started) {
+                    chosen.started = true;
+                    chosen.rt = time - chosen.at;
+                }
+
+                const readyNames = ready.filter(r => r.pid !== chosen.pid).map(r => r.pid);
+                timeline.push({ t: time, pid: chosen.pid, color: chosen.color, ready: readyNames });
+
+                chosen.rem--;
+                qSlice++;
+                time++;
+                enqueueArrivals(time);
+                lastPid = chosen.pid;
+
+                if (chosen.rem === 0) {
+                    chosen.ct = time;
+                    completed++;
+                    currentProc = null;
+                    qSlice = 0;
+                } else {
+                    currentProc = chosen;
+                }
+            }
+
+            schedTimeline = timeline;
+            schedTickIdx = 0;
+
+            let blocks = [];
+            timeline.forEach(slot => {
+                if (blocks.length && blocks[blocks.length - 1].pid === slot.pid) {
+                    blocks[blocks.length - 1].end = slot.t + 1;
+                    blocks[blocks.length - 1].dur++;
+                } else {
+                    blocks.push({ pid: slot.pid, start: slot.t, end: slot.t + 1, dur: 1, color: slot.color, textColor: slot.textColor || '#000' });
+                }
+            });
+
+            const track = document.getElementById('gantt-track');
+            track.innerHTML = blocks.map(b => `
+                <div class="gantt-block" data-start="${b.start}" data-end="${b.end}" style="flex:${b.dur}; background:${b.color}; color:${b.textColor};">
+                    <span>${b.pid}</span>
+                    <span class="g-time">${b.end}</span>
+                </div>
+            `).join('');
+
+            document.getElementById('gantt-legend').innerHTML = schedProcesses.map(p =>
+                `<span><b style="background:${p.color}; padding:1px 5px; border:1px solid #000;">${p.pid}</b> (AT:${p.at}, BT:${p.bt})</span>`
+            ).join('');
+
+            let sumTAT = 0, sumWT = 0, sumRT = 0;
+            const tbody = document.getElementById('sched-metrics-body');
+            tbody.innerHTML = procs.map((p, i) => {
+                const tat = p.ct - p.at;
+                const wt = tat - p.bt;
+                sumTAT += tat; sumWT += wt; sumRT += p.rt;
+                return `<tr>
+                    <td><b>${p.pid}</b></td><td>${p.at}</td><td>${p.bt}</td><td>${p.prio}</td>
+                    <td>${p.ct}</td><td>${tat}</td><td>${wt}</td><td>${p.rt}</td>
+                    <td><button onclick="removeSchedProcess(${i})" style="padding:1px 5px; color:var(--danger);">✕</button></td>
+                </tr>`;
+            }).join('');
+
+            const avgTAT = n ? (sumTAT / n).toFixed(2) : '0.00';
+            const avgWT = n ? (sumWT / n).toFixed(2) : '0.00';
+            const busyTicks = timeline.filter(s => s.pid !== 'IDLE' && s.pid !== 'CS').length;
+            const util = timeline.length ? ((busyTicks / timeline.length) * 100).toFixed(1) : '0.0';
+            const throughput = timeline.length ? (n / timeline.length).toFixed(3) : '0.000';
+
+            document.getElementById('kpi-tat').innerText = `${avgTAT} ms`;
+            document.getElementById('kpi-wt').innerText = `${avgWT} ms`;
+            document.getElementById('sched-summary-body').innerHTML = `
+                <tr><td>Total Makespan</td><td><b>${timeline.length} ticks</b></td></tr>
+                <tr><td>CPU Utilization</td><td><b>${util}%</b></td></tr>
+                <tr><td>Throughput</td><td><b>${throughput} proc/tick</b></td></tr>
+                <tr><td>Avg Response Time</td><td><b>${n ? (sumRT / n).toFixed(2) : '0.00'} ms</b></td></tr>
+            `;
+
+            const tape = document.getElementById('sched-tape');
+            tape.innerHTML = '<div class="string-ptr" id="sched-ptr">⬆</div>' + timeline.map(s => `
+                <div class="tape-cell"><small>t=${s.t}</small><span>${s.pid}</span></div>
+            `).join('');
+
+            renderSchedTickState();
+        }
+
+        function renderSchedTickState() {
+            const slot = schedTimeline[schedTickIdx] || schedTimeline[schedTimeline.length - 1];
+            if (!slot) return;
+            document.getElementById('gantt-clock-badge').innerText = `t = ${slot.t} → ${slot.t + 1}`;
+            document.getElementById('rq-tick-lbl').innerText = slot.t;
+            document.getElementById('cpu-running-box').innerText = slot.pid;
+            document.getElementById('cpu-ready-list').innerHTML = slot.ready.length
+                ? slot.ready.map(r => `<span class="chip selected">${r}</span>`).join('')
+                : '<span style="font-size:11px; color:#666;">Empty</span>';
+
+            document.querySelectorAll('#gantt-track .gantt-block').forEach(el => {
+                const s = parseInt(el.dataset.start), e = parseInt(el.dataset.end);
+                el.classList.toggle('active-tick', slot.t >= s && slot.t < e);
+            });
+
+            const cells = document.querySelectorAll('#sched-tape .tape-cell');
+            const ptr = document.getElementById('sched-ptr');
+            if (cells[schedTickIdx] && ptr) {
+                ptr.style.left = (cells[schedTickIdx].offsetLeft + 10) + 'px';
+                cells.forEach((c, i) => c.classList.toggle('head', i === schedTickIdx));
+            }
+            document.getElementById('sched-trace-msg').innerText = `Tick ${slot.t}: Dispatched ${slot.pid}`;
+        }
+
+        function stepSchedTick() {
+            if (!schedTimeline.length) return;
+            schedTickIdx = (schedTickIdx + 1) % schedTimeline.length;
+            renderSchedTickState();
+        }
+
+        function resetSchedTrace() {
+            clearInterval(schedTimer);
+            schedTimer = null;
+            document.getElementById('btn-sched-play').innerText = '▶ Auto Run';
+            schedTickIdx = 0;
+            renderSchedTickState();
+        }
+
+        function toggleSchedPlay() {
+            if (schedTimer) {
+                clearInterval(schedTimer);
+                schedTimer = null;
+                document.getElementById('btn-sched-play').innerText = '▶ Auto Run';
+            } else {
+                document.getElementById('btn-sched-play').innerText = '⏸ Pause';
+                schedTimer = setInterval(() => {
+                    stepSchedTick();
+                    broadcastOS();
+                }, 650);
+            }
+        }
+
+        /* ========================================================================= */
+        /* MODULE 2: PROCESS MANAGEMENT (PCB & 5-STATE LIFECYCLE)                    */
+        /* ========================================================================= */
+        let procList = [];
+        let selectedPid = 101;
+        let pmContextSwitches = 0;
+        let pmEvents = [];
+
+        function resetProcModule() {
+            procList = [
+                { pid: 101, name: 'init_systemd', state: 'RUNNING', pc: '0x00401A20', burst: 6, prio: 1, ppid: 0, regs: 'AX=0x1F, SP=0x7FFF' },
+                { pid: 102, name: 'net_socketd', state: 'READY', pc: '0x00402B10', burst: 4, prio: 2, ppid: 101, regs: 'AX=0x04, SP=0x7EE0' },
+                { pid: 103, name: 'disk_flush', state: 'WAITING', pc: '0x00408C04', burst: 3, prio: 2, ppid: 101, regs: 'AX=0x00, SP=0x7DC0' }
+            ];
+            selectedPid = 101;
+            pmContextSwitches = 0;
+            pmEvents = ['BOOT'];
+            renderProcModule();
+        }
+
+        function forkProcess() {
+            const name = document.getElementById('pm-name').value.trim() || 'child_proc';
+            const burst = parseInt(document.getElementById('pm-burst').value) || 4;
+            const prio = parseInt(document.getElementById('pm-prio').value) || 2;
+            const newPid = procList.length ? Math.max(...procList.map(p => p.pid)) + 1 : 101;
+            procList.push({
+                pid: newPid, name, state: 'NEW',
+                pc: '0x0040' + (newPid * 16).toString(16).toUpperCase(),
+                burst, prio, ppid: selectedPid || 101,
+                regs: 'AX=0x00, SP=0x7FA0'
+            });
+            selectedPid = newPid;
+            pmEvents.push(`fork(${newPid})`);
+            renderProcModule();
+        }
+
+        function procTransition(action) {
+            const p = procList.find(x => x.pid === selectedPid);
+            if (!p) return;
+            const prev = p.state;
+
+            if (action === 'ADMIT' && p.state === 'NEW') p.state = 'READY';
+            else if (action === 'DISPATCH' && p.state === 'READY') {
+                procList.forEach(other => { if (other.state === 'RUNNING') other.state = 'READY'; });
+                p.state = 'RUNNING';
+                pmContextSwitches++;
+            } else if (action === 'PREEMPT' && p.state === 'RUNNING') {
+                p.state = 'READY';
+                pmContextSwitches++;
+            } else if (action === 'IO_WAIT' && p.state === 'RUNNING') {
+                p.state = 'WAITING';
+                pmContextSwitches++;
+            } else if (action === 'IO_DONE' && p.state === 'WAITING') {
+                p.state = 'READY';
+            } else if (action === 'EXIT' && p.state !== 'TERMINATED') {
+                p.state = 'TERMINATED';
+                p.burst = 0;
+            } else {
+                document.getElementById('pm-trace-msg').innerText = `Invalid transition ${action} from ${prev}`;
+                return;
+            }
+
+            pmEvents.push(`${p.pid}:${p.state}`);
+            document.getElementById('pm-trace-msg').innerText = `PID ${p.pid}: ${prev} ⮕ ${p.state}`;
+            renderProcModule();
+        }
+
+        function renderProcModule() {
+            const active = procList.find(x => x.pid === selectedPid) || procList[0];
+            if (active) selectedPid = active.pid;
+
+            ['NEW', 'READY', 'RUNNING', 'WAITING', 'TERMINATED'].forEach(st => {
+                const el = document.getElementById('node-' + st);
+                if (el) el.classList.toggle('current', active && active.state === st);
+            });
+
+            document.getElementById('pm-cs-count').innerText = pmContextSwitches;
+            document.getElementById('pm-active-count').innerText = procList.filter(p => p.state !== 'TERMINATED').length;
+
+            document.getElementById('pm-table-body').innerHTML = procList.map(p => `
+                <tr onclick="selectedPid=${p.pid}; renderProcModule(); broadcastOS();" style="cursor:pointer; background:${p.pid === selectedPid ? '#eef2ff' : '#fff'};">
+                    <td><b>${p.pid}</b></td><td>${p.name}</td><td><b>${p.state}</b></td>
+                    <td>${p.pc}</td><td>${p.burst}</td><td>${p.prio}</td><td>${p.ppid}</td>
+                </tr>
+            `).join('');
+
+            if (active) {
+                document.getElementById('pcb-inspector-body').innerHTML = `
+                    <tr><td>Process ID (PID)</td><td><b>${active.pid}</b></td></tr>
+                    <tr><td>Lifecycle State</td><td><b>${active.state}</b></td></tr>
+                    <tr><td>Program Counter</td><td>${active.pc}</td></tr>
+                    <tr><td>CPU Registers</td><td>${active.regs}</td></tr>
+                    <tr><td>Remaining Burst</td><td>${active.burst} ticks</td></tr>
+                    <tr><td>Parent PID</td><td>${active.ppid}</td></tr>
+                `;
+            }
+
+            const tape = document.getElementById('pm-tape');
+            tape.innerHTML = pmEvents.slice(-8).map((ev, idx, arr) => `
+                <div class="tape-cell ${idx === arr.length - 1 ? 'head' : ''}" style="min-width:68px;">${ev}</div>
+            `).join('');
+        }
+
+        /* ========================================================================= */
+        /* MODULE 3: MEMORY ALLOCATION (CONTIGUOUS + PAGING)                         */
+        /* ========================================================================= */
+        let memBlocks = [];
+        let pageTimeline = [];
+        let pageStepIdx = 0;
+
+        function resetMemoryModule() {
+            memBlocks = [
+                { id: 'OS_KERNEL', size: 128, free: false, color: '#9ca3af' },
+                { id: 'P1', size: 192, free: false, color: PROC_COLORS[0] },
+                { id: 'HOLE', size: 128, free: true },
+                { id: 'P2', size: 256, free: false, color: PROC_COLORS[1] },
+                { id: 'HOLE', size: 320, free: true }
+            ];
+            renderMemoryBlocks();
+            runPagingSim();
+        }
+
+        function mergeAdjacentHoles() {
+            for (let i = 0; i < memBlocks.length - 1; i++) {
+                if (memBlocks[i].free && memBlocks[i + 1].free) {
+                    memBlocks[i].size += memBlocks[i + 1].size;
+                    memBlocks.splice(i + 1, 1);
+                    i--;
+                }
+            }
+        }
+
+        function mallocBlock() {
+            const strat = document.getElementById('mem-strategy').value;
+            const pid = document.getElementById('mem-pid').value.trim() || 'P_NEW';
+            const req = Math.max(16, parseInt(document.getElementById('mem-size').value) || 64);
+
+            let candidates = memBlocks
+                .map((b, idx) => ({ ...b, idx }))
+                .filter(b => b.free && b.size >= req);
+
+            if (!candidates.length) {
+                alert(`Allocation Failed: No contiguous hole >= ${req} KB!`);
+                return;
+            }
+
+            if (strat === 'BEST') candidates.sort((a, b) => a.size - b.size);
+            else if (strat === 'WORST') candidates.sort((a, b) => b.size - a.size);
+
+            const target = candidates[0];
+            const rem = target.size - req;
+            const color = PROC_COLORS[memBlocks.length % PROC_COLORS.length];
+
+            const replacement = [{ id: pid, size: req, free: false, color }];
+            if (rem > 0) replacement.push({ id: 'HOLE', size: rem, free: true });
+
+            memBlocks.splice(target.idx, 1, ...replacement);
+            renderMemoryBlocks();
+        }
+
+        function freeBlock(idx) {
+            if (memBlocks[idx].id === 'OS_KERNEL') return;
+            memBlocks[idx].free = true;
+            memBlocks[idx].id = 'HOLE';
+            mergeAdjacentHoles();
+            renderMemoryBlocks();
+            broadcastOS();
+        }
+
+        function compactMemory() {
+            const allocated = memBlocks.filter(b => !b.free);
+            const totalFree = memBlocks.filter(b => b.free).reduce((acc, b) => acc + b.size, 0);
+            memBlocks = [...allocated];
+            if (totalFree > 0) memBlocks.push({ id: 'HOLE', size: totalFree, free: true });
+            renderMemoryBlocks();
+        }
+
+        function renderMemoryBlocks() {
+            let base = 0, totalFree = 0, largestHole = 0;
+            const bar = document.getElementById('ram-bar');
+            const tbody = document.getElementById('mem-seg-body');
+
+            bar.innerHTML = '';
+            tbody.innerHTML = '';
+
+            memBlocks.forEach((b, idx) => {
+                if (b.free) {
+                    totalFree += b.size;
+                    if (b.size > largestHole) largestHole = b.size;
+                }
+                bar.innerHTML += `
+                    <div class="ram-seg ${b.free ? 'free' : ''}" onclick="freeBlock(${idx})"
+                         style="width:${(b.size / 1024) * 100}%; background:${b.free ? '' : b.color};">
+                        <span>${b.id}</span>
+                        <small>${b.size}K</small>
+                    </div>
+                `;
+                tbody.innerHTML += `
+                    <tr>
+                        <td><b>${b.id}</b></td>
+                        <td>0x${base.toString(16).toUpperCase().padStart(4, '0')}</td>
+                        <td>${b.size} KB</td>
+                        <td>${b.free ? 'FREE HOLE' : 'ALLOCATED'}</td>
+                        <td>${b.free || b.id === 'OS_KERNEL' ? '-' : `<button onclick="freeBlock(${idx})">free()</button>`}</td>
+                    </tr>
+                `;
+                base += b.size;
+            });
+
+            const extFrag = totalFree - largestHole;
+            document.getElementById('mem-free-lbl').innerText = `Free RAM: ${totalFree} KB / 1024 KB`;
+            document.getElementById('mem-ext-frag').innerText = `${extFrag} KB`;
+        }
+
+        function runPagingSim(resetIdx = true) {
+            const algo = document.getElementById('page-algo').value;
+            const refs = document.getElementById('page-ref-str').value.split(',').map(x => x.trim()).filter(x => x !== '');
+            const frameCount = Math.max(2, Math.min(6, parseInt(document.getElementById('page-frames').value) || 3));
+
+            let frames = [], fifoQueue = [], lruOrder = [], faults = 0;
+            pageTimeline = [];
+
+            refs.forEach((page, step) => {
+                let hit = frames.includes(page);
+                if (!hit) {
+                    faults++;
+                    if (frames.length < frameCount) {
+                        frames.push(page);
+                        fifoQueue.push(page);
+                    } else {
+                        let victim = frames[0];
+                        if (algo === 'FIFO') victim = fifoQueue.shift();
+                        else if (algo === 'LRU') victim = lruOrder[0];
+                        else if (algo === 'OPT') {
+                            let farthest = -1;
+                            frames.forEach(f => {
+                                const nextUse = refs.slice(step + 1).indexOf(f);
+                                if (nextUse === -1) { victim = f; farthest = 9999; }
+                                else if (nextUse > farthest) { farthest = nextUse; victim = f; }
+                            });
+                        }
+                        const vIdx = frames.indexOf(victim);
+                        frames[vIdx] = page;
+                        fifoQueue.push(page);
+                    }
+                }
+                lruOrder = lruOrder.filter(x => x !== page);
+                lruOrder.push(page);
+                pageTimeline.push({ step, page, hit, frames: [...frames] });
+            });
+
+            document.getElementById('mem-fault-rate').innerText = `${faults} / ${refs.length}`;
+            const hitRatio = refs.length ? (((refs.length - faults) / refs.length) * 100).toFixed(1) : '0.0';
+            document.getElementById('mem-telemetry-body').innerHTML = `
+                <tr><td>Replacement Policy</td><td><b>${algo}</b></td></tr>
+                <tr><td>Total Page Faults</td><td><b>${faults}</b></td></tr>
+                <tr><td>Page Hit Ratio</td><td><b>${hitRatio}%</b></td></tr>
+            `;
+
+            const tape = document.getElementById('page-tape');
+            tape.innerHTML = '<div class="string-ptr" id="page-ptr">⬆</div>' + pageTimeline.map(p => `
+                <div class="tape-cell"><small>${p.hit ? 'HIT' : 'FLT'}</small><span>${p.page}</span></div>
+            `).join('');
+
+            const head = document.getElementById('page-matrix-head');
+            const body = document.getElementById('page-matrix-body');
+            head.innerHTML = `<tr><th>Frame</th>${pageTimeline.map(p => `<th>${p.page}</th>`).join('')}</tr>`;
+            let rowsHtml = '';
+            for (let f = 0; f < frameCount; f++) {
+                rowsHtml += `<tr><td><b>F${f}</b></td>${pageTimeline.map(p => `<td>${p.frames[f] ?? '-'}</td>`).join('')}</tr>`;
+            }
+            rowsHtml += `<tr><td><b>Status</b></td>${pageTimeline.map(p =>
+                `<td style="color:${p.hit ? 'var(--success)' : 'var(--danger)'}; font-weight:bold;">${p.hit ? 'H' : 'F'}</td>`
+            ).join('')}</tr>`;
+            body.innerHTML = rowsHtml;
+
+            if (resetIdx) pageStepIdx = 0;
+            renderPageTraceState();
+        }
+
+        function initPageTrace() {
+            pageStepIdx = 0;
+            renderPageTraceState();
+        }
+
+        function stepPageTrace() {
+            if (!pageTimeline.length) return;
+            pageStepIdx = (pageStepIdx + 1) % pageTimeline.length;
+            renderPageTraceState();
+        }
+
+        function renderPageTraceState() {
+            const slot = pageTimeline[pageStepIdx];
+            if (!slot) return;
+            const cells = document.querySelectorAll('#page-tape .tape-cell');
+            const ptr = document.getElementById('page-ptr');
+            if (cells[pageStepIdx] && ptr) {
+                ptr.style.left = (cells[pageStepIdx].offsetLeft + 10) + 'px';
+                cells.forEach((c, i) => c.classList.toggle('head', i === pageStepIdx));
+            }
+            document.getElementById('page-trace-msg').innerText =
+                `Ref '${slot.page}' → ${slot.hit ? 'PAGE HIT' : 'PAGE FAULT'} | Frames: [${slot.frames.join(', ')}]`;
+        }
+
+        /* ========================================================================= */
+        /* MODULE 4: SYNCHRONIZATION (SEMAPHORES & CRITICAL SECTIONS)                */
+        /* ========================================================================= */
+        let syncActors = [];
+        let syncSem = { mutex: 1, empty: 4, full: 0 };
+        let syncBuffer = [];
+        let syncEvents = [];
+
+        function initSyncModule() {
+            const prob = document.getElementById('sync-problem').value;
+            syncBuffer = [];
+            syncEvents = ['INIT'];
+
+            if (prob === 'MUTEX') {
+                document.getElementById('sync-desc').innerText = 'Binary Semaphore mutex = 1 guarding Critical Section.';
+                syncSem = { mutex: 1 };
+                syncActors = [
+                    { id: 'T1', role: 'Thread 1', state: 'READY' },
+                    { id: 'T2', role: 'Thread 2', state: 'READY' },
+                    { id: 'T3', role: 'Thread 3', state: 'READY' }
+                ];
+            } else if (prob === 'PRODCONS') {
+                document.getElementById('sync-desc').innerText = 'Counting Semaphores empty=4, full=0, mutex=1.';
+                syncSem = { mutex: 1, empty: 4, full: 0 };
+                syncActors = [
+                    { id: 'P1', role: 'Producer 1', state: 'READY' },
+                    { id: 'P2', role: 'Producer 2', state: 'READY' },
+                    { id: 'C1', role: 'Consumer 1', state: 'READY' }
+                ];
+            } else {
+                document.getElementById('sync-desc').innerText = '5 Philosophers competing for 5 shared chopstick mutexes.';
+                syncSem = { fork0: 1, fork1: 1, fork2: 1, fork3: 1, fork4: 1 };
+                syncActors = [0, 1, 2, 3, 4].map(i => ({ id: `Phil_${i}`, role: `Forks (${i}, ${(i + 1) % 5})`, state: 'THINKING' }));
+            }
+            renderSyncModule();
+        }
+
+        function stepSyncOp(op) {
+            const prob = document.getElementById('sync-problem').value;
+            document.querySelectorAll('.code-line').forEach(l => l.classList.remove('hl'));
+
+            if (prob === 'MUTEX') {
+                if (op === 'ACQUIRE') {
+                    const candidate = syncActors.find(a => a.state === 'READY');
+                    if (!candidate) return;
+                    if (syncSem.mutex > 0) {
+                        syncSem.mutex--;
+                        candidate.state = 'IN_CS';
+                        document.getElementById('cl-3').classList.add('hl');
+                        syncEvents.push(`P(${candidate.id})`);
+                        document.getElementById('sync-trace-msg').innerText = `${candidate.id} acquired mutex → Entered CS`;
+                    } else {
+                        candidate.state = 'BLOCKED';
+                        document.getElementById('cl-2').classList.add('hl');
+                        syncEvents.push(`BLK(${candidate.id})`);
+                        document.getElementById('sync-trace-msg').innerText = `${candidate.id} blocked on wait(mutex)`;
+                    }
+                } else {
+                    const holder = syncActors.find(a => a.state === 'IN_CS');
+                    if (!holder) return;
+                    holder.state = 'READY';
+                    document.getElementById('cl-4').classList.add('hl');
+                    const waiter = syncActors.find(a => a.state === 'BLOCKED');
+                    if (waiter) {
+                        waiter.state = 'IN_CS';
+                        syncEvents.push(`V→${waiter.id}`);
+                        document.getElementById('sync-trace-msg').innerText = `${holder.id} signaled → Woke ${waiter.id}`;
+                    } else {
+                        syncSem.mutex = 1;
+                        syncEvents.push(`V(${holder.id})`);
+                        document.getElementById('sync-trace-msg').innerText = `${holder.id} released mutex (S=1)`;
+                    }
+                }
+            } else if (prob === 'PRODCONS') {
+                if (op === 'ACQUIRE') {
+                    const prod = syncActors.find(a => a.id.startsWith('P'));
+                    if (syncSem.empty > 0) {
+                        syncSem.empty--;
+                        syncBuffer.push(`ITEM_${syncBuffer.length + 1}`);
+                        syncSem.full++;
+                        prod.state = 'IN_CS';
+                        syncEvents.push('PROD+1');
+                        document.getElementById('sync-trace-msg').innerText = `Producer pushed item (empty=${syncSem.empty}, full=${syncSem.full})`;
+                    } else {
+                        prod.state = 'BLOCKED';
+                        syncEvents.push('FULL_BLK');
+                        document.getElementById('sync-trace-msg').innerText = `Buffer FULL! Producer blocked on wait(empty)`;
+                    }
+                } else {
+                    const cons = syncActors.find(a => a.id.startsWith('C'));
+                    if (syncSem.full > 0) {
+                        syncSem.full--;
+                        syncBuffer.shift();
+                        syncSem.empty++;
+                        cons.state = 'IN_CS';
+                        syncActors.filter(a => a.id.startsWith('P')).forEach(p => p.state = 'READY');
+                        syncEvents.push('CONS-1');
+                        document.getElementById('sync-trace-msg').innerText = `Consumer popped item (empty=${syncSem.empty}, full=${syncSem.full})`;
+                    } else {
+                        cons.state = 'BLOCKED';
+                        syncEvents.push('EMPTY_BLK');
+                        document.getElementById('sync-trace-msg').innerText = `Buffer EMPTY! Consumer blocked on wait(full)`;
+                    }
+                }
+            } else {
+                const idx = syncEvents.length % 5;
+                const left = `fork${idx}`, right = `fork${(idx + 1) % 5}`;
+                if (op === 'ACQUIRE') {
+                    if (syncSem[left] === 1 && syncSem[right] === 1) {
+                        syncSem[left] = 0; syncSem[right] = 0;
+                        syncActors[idx].state = 'IN_CS';
+                        syncEvents.push(`EAT_P${idx}`);
+                        document.getElementById('sync-trace-msg').innerText = `Phil_${idx} picked up ${left} & ${right} → EATING`;
+                    } else {
+                        syncActors[idx].state = 'BLOCKED';
+                        syncEvents.push(`WAIT_P${idx}`);
+                        document.getElementById('sync-trace-msg').innerText = `Phil_${idx} waiting for forks`;
+                    }
+                } else {
+                    const eater = syncActors.findIndex(a => a.state === 'IN_CS');
+                    if (eater !== -1) {
+                        syncSem[`fork${eater}`] = 1;
+                        syncSem[`fork${(eater + 1) % 5}`] = 1;
+                        syncActors[eater].state = 'THINKING';
+                        syncEvents.push(`REL_P${eater}`);
+                        document.getElementById('sync-trace-msg').innerText = `Phil_${eater} released forks → THINKING`;
+                    }
+                }
+            }
+            renderSyncModule();
+        }
+
+        function forceSyncDeadlock() {
+            document.getElementById('sync-problem').value = 'PHIL';
+            initSyncModule();
+            syncActors.forEach(a => a.state = 'BLOCKED');
+            Object.keys(syncSem).forEach(k => syncSem[k] = 0);
+            syncEvents.push('DEADLOCK');
+            document.getElementById('sync-trace-msg').innerText = 'CIRCULAR WAIT: All 5 Philosophers hold left fork & wait for right!';
+            renderSyncModule();
+        }
+
+        function renderSyncModule() {
+            document.getElementById('sync-arena').innerHTML = syncActors.map(a => `
+                <div class="actor-card ${a.state === 'IN_CS' ? 'cs' : ''} ${a.state === 'BLOCKED' ? 'blocked' : ''}">
+                    <div style="font-weight:bold; font-size:13px;">${a.id}</div>
+                    <div style="font-size:10px; color:#555;">${a.role}</div>
+                    <div style="margin-top:6px; font-weight:bold; font-size:11px;">${a.state}</div>
+                </div>
+            `).join('');
+
+            const bufDiv = document.getElementById('sync-buffer-view');
+            bufDiv.innerHTML = [0, 1, 2, 3].map(i => `
+                <div style="flex:1; height:38px; border:1.5px solid #000; display:flex; align-items:center; justify-content:center; font-weight:bold; background:${syncBuffer[i] ? 'var(--accent)' : '#f9fafb'};">
+                    ${syncBuffer[i] || 'EMPTY'}
+                </div>
+            `).join('');
+
+            const blockedList = syncActors.filter(a => a.state === 'BLOCKED').map(a => a.id).join(', ') || 'None';
+            document.getElementById('sync-sem-body').innerHTML = Object.entries(syncSem).map(([k, v]) => `
+                <tr><td><b>${k}</b></td><td>${v}</td><td>${v === 0 ? blockedList : '-'}</td><td>${v > 0 ? 'AVAILABLE' : 'LOCKED'}</td></tr>
+            `).join('');
+
+            const inCSCount = syncActors.filter(a => a.state === 'IN_CS').length;
+            const mutexValid = document.getElementById('sync-problem').value === 'PHIL' ? true : inCSCount <= 1;
+            document.getElementById('sync-audit-body').innerHTML = `
+                <tr><td>Mutual Exclusion</td><td style="color:${mutexValid ? 'var(--success)' : 'var(--danger)'}; font-weight:bold;">${mutexValid ? 'HOLDING' : 'VIOLATED'}</td></tr>
+                <tr><td>Threads in CS</td><td><b>${inCSCount}</b></td></tr>
+                <tr><td>Blocked Threads</td><td><b>${syncActors.filter(a => a.state === 'BLOCKED').length}</b></td></tr>
+            `;
+
+            const tape = document.getElementById('sync-tape');
+            tape.innerHTML = syncEvents.slice(-8).map((ev, idx, arr) => `
+                <div class="tape-cell ${idx === arr.length - 1 ? 'head' : ''}" style="min-width:64px;">${ev}</div>
+            `).join('');
+        }
+
+        /* ========================================================================= */
+        /* MODULE 5: DEADLOCK ANALYSIS (BANKER'S ALGORITHM & RAG)                    */
+        /* ========================================================================= */
+        let allocM = [], maxM = [], bankerSteps = [], bankerStepIdx = 0;
+
+        function loadDeadPreset() {
+            const preset = document.getElementById('dead-preset').value;
+            if (preset === 'SAFE') {
+                document.getElementById('avail-0').value = 3;
+                document.getElementById('avail-1').value = 3;
+                document.getElementById('avail-2').value = 2;
+                allocM = [
+                    [0, 1, 0],
+                    [2, 0, 0],
+                    [3, 0, 2],
+                    [2, 1, 1],
+                    [0, 0, 2]
+                ];
+                maxM = [
+                    [7, 5, 3],
+                    [3, 2, 2],
+                    [9, 0, 2],
+                    [2, 2, 2],
+                    [4, 3, 3]
+                ];
+            } else {
+                document.getElementById('avail-0').value = 1;
+                document.getElementById('avail-1').value = 0;
+                document.getElementById('avail-2').value = 0;
+                allocM = [
+                    [0, 1, 0],
+                    [2, 0, 0],
+                    [3, 0, 3],
+                    [2, 1, 1],
+                    [0, 0, 2]
+                ];
+                maxM = [
+                    [7, 5, 3],
+                    [3, 2, 2],
+                    [9, 0, 2],
+                    [2, 2, 2],
+                    [4, 3, 3]
+                ];
+            }
+            recalcBanker();
+        }
+
+        function updateMatrixCell(type, i, j, val) {
+            const num = Math.max(0, parseInt(val) || 0);
+            if (type === 'alloc') allocM[i][j] = num;
+            else maxM[i][j] = num;
+            recalcBanker();
+            broadcastOS();
+        }
+
+        function recalcBanker(resetIdx = true) {
+            const avail = [
+                parseInt(document.getElementById('avail-0').value) || 0,
+                parseInt(document.getElementById('avail-1').value) || 0,
+                parseInt(document.getElementById('avail-2').value) || 0
+            ];
+
+            const need = allocM.map((row, i) => row.map((val, j) => Math.max(0, maxM[i][j] - val)));
+            let work = [...avail];
+            let finish = [false, false, false, false, false];
+            bankerSteps = [];
+
+            let progress = true;
+            while (progress) {
+                progress = false;
+                for (let i = 0; i < 5; i++) {
+                    if (!finish[i] && need[i][0] <= work[0] && need[i][1] <= work[1] && need[i][2] <= work[2]) {
+                        work = [work[0] + allocM[i][0], work[1] + allocM[i][1], work[2] + allocM[i][2]];
+                        finish[i] = true;
+                        bankerSteps.push({ pid: `P${i}`, work: [...work] });
+                        progress = true;
+                    }
+                }
+            }
+
+            const isSafe = finish.every(f => f);
+            const verdictBox = document.getElementById('dead-verdict-box');
+            const verdictText = document.getElementById('dead-verdict-text');
+            const ragBanner = document.getElementById('rag-status-banner');
+
+            if (isSafe) {
+                const seq = bankerSteps.map(s => s.pid).join(' → ');
+                verdictBox.style.borderTopColor = 'var(--success)';
+                verdictText.style.color = 'var(--success)';
+                verdictText.innerText = `SAFE STATE: < ${seq} >`;
+                ragBanner.style.background = '#dcfce7';
+                ragBanner.innerText = `NO DEADLOCK CYCLE — Safe execution sequence verified: < ${seq} >`;
+            } else {
+                const deadProcs = finish.map((f, i) => !f ? `P${i}` : null).filter(Boolean).join(', ');
+                verdictBox.style.borderTopColor = 'var(--danger)';
+                verdictText.style.color = 'var(--danger)';
+                verdictText.innerText = `UNSAFE STATE! Blocked: { ${deadProcs} }`;
+                ragBanner.style.background = '#fee2e2';
+                ragBanner.innerText = `DEADLOCK / UNSAFE ALERT — Insufficient resources for: ${deadProcs}`;
+            }
+
+            document.getElementById('banker-matrix-body').innerHTML = allocM.map((row, i) => `
+                <tr>
+                    <td><b>P${i}</b></td>
+                    ${[0, 1, 2].map(j => `<td><input class="matrix-input" type="number" value="${allocM[i][j]}" onchange="updateMatrixCell('alloc',${i},${j},this.value)"></td>`).join('')}
+                    ${[0, 1, 2].map(j => `<td><input class="matrix-input" type="number" value="${maxM[i][j]}" onchange="updateMatrixCell('max',${i},${j},this.value)"></td>`).join('')}
+                    ${[0, 1, 2].map(j => `<td style="background:#f3f4f6;"><b>${need[i][j]}</b></td>`).join('')}
+                    <td style="font-weight:bold; color:${finish[i] ? 'var(--success)' : 'var(--danger)'};">${finish[i] ? 'TRUE' : 'FALSE'}</td>
+                </tr>
+            `).join('');
+
+            document.getElementById('banker-work-body').innerHTML = bankerSteps.length
+                ? bankerSteps.map((s, idx) => `<tr><td>${idx + 1}</td><td><b>${s.pid}</b></td><td>[${s.work.join(', ')}]</td></tr>`).join('')
+                : `<tr><td colspan="3" style="color:var(--danger);">No process can satisfy Need ≤ Work</td></tr>`;
+
+            const tape = document.getElementById('dead-tape');
+            tape.innerHTML = '<div class="string-ptr" id="dead-ptr">⬆</div>' + (bankerSteps.length
+                ? bankerSteps.map(s => `<div class="tape-cell"><small>SAFE</small><span>${s.pid}</span></div>`).join('')
+                : `<div class="tape-cell head" style="min-width:85px; color:var(--danger);">UNSAFE</div>`);
+
+            if (resetIdx) bankerStepIdx = 0;
+            renderBankerStepState();
+        }
+
+        function testResourceRequest() {
+            const p = parseInt(document.getElementById('req-pid').value);
+            const req = [
+                parseInt(document.getElementById('req-0').value) || 0,
+                parseInt(document.getElementById('req-1').value) || 0,
+                parseInt(document.getElementById('req-2').value) || 0
+            ];
+            const avail = [
+                parseInt(document.getElementById('avail-0').value) || 0,
+                parseInt(document.getElementById('avail-1').value) || 0,
+                parseInt(document.getElementById('avail-2').value) || 0
+            ];
+
+            for (let j = 0; j < 3; j++) {
+                const need = maxM[p][j] - allocM[p][j];
+                if (req[j] > need) {
+                    alert(`Request Denied: P${p} exceeded its declared Max Need!`);
+                    return;
+                }
+                if (req[j] > avail[j]) {
+                    alert(`Request Must Wait: Available R${j} (${avail[j]}) < Request (${req[j]})`);
+                    return;
+                }
+            }
+
+            for (let j = 0; j < 3; j++) {
+                document.getElementById(`avail-${j}`).value = avail[j] - req[j];
+                allocM[p][j] += req[j];
+            }
+            recalcBanker();
+        }
+
+        function initBankerTrace() {
+            bankerStepIdx = 0;
+            renderBankerStepState();
+        }
+
+        function stepBankerTrace() {
+            if (!bankerSteps.length) return;
+            bankerStepIdx = (bankerStepIdx + 1) % bankerSteps.length;
+            renderBankerStepState();
+        }
+
+        function renderBankerStepState() {
+            const slot = bankerSteps[bankerStepIdx];
+            if (!slot) {
+                document.getElementById('dead-trace-msg').innerText = 'System is UNSAFE — Deadlock possible';
+                return;
+            }
+            const cells = document.querySelectorAll('#dead-tape .tape-cell');
+            const ptr = document.getElementById('dead-ptr');
+            if (cells[bankerStepIdx] && ptr) {
+                ptr.style.left = (cells[bankerStepIdx].offsetLeft + 10) + 'px';
+                cells.forEach((c, i) => c.classList.toggle('head', i === bankerStepIdx));
+            }
+            document.getElementById('dead-trace-msg').innerText = `Step ${bankerStepIdx + 1}: ${slot.pid} finishes → Work = [${slot.work.join(', ')}]`;
+        }
+
+        /* BOOT ALL 5 MODULES */
+        window.onload = () => {
+            updateSchedRule();
+            resetProcModule();
+            resetMemoryModule();
+            initSyncModule();
+            loadDeadPreset();
+        };
+    </script>
+</body>
+</html>
